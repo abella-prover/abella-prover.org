@@ -53,7 +53,6 @@ lead: Formalizations included in the Abella distribution
 - Normalization for simply-typed terms
   - [Strong normalization](lambda-calculus/normalization/stlc-strong-norm.html)
   - [Weak normalization](lambda-calculus/normalization/stlc-weak-norm.html)
-- [Preservation of strong normalization for a variant of the λσ-calculus](lambda-calculus/exsub-sn/)
 - [Church-Rosser](lambda-calculus/cr.html)
 - [Standardization](lambda-calculus/sred.html)
 - [Evaluation and typing](lambda-calculus/eval.html)
@@ -82,7 +81,6 @@ lead: Formalizations included in the Abella distribution
 
 ## Miscellaneous
 
-- [Higher-order logic programming](misc/higher-order.html)
 - [Arbitrary cascading (simultaneous) substitutions](misc/cascade.html)
 - [Equivalence of single and double eigenvariable definitions of copy](misc/copy.html)
 - [Results on possibly infinite natural numbers](misc/conat.html)

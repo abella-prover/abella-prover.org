@@ -1,0 +1,561 @@
+%% Type-preservation of session-typed proof terms for
+%% classical propositional MALL without additive units.
+
+%% This formalization is based on the following paper:
+%%
+%%    Chuta Sano, Ryan Kavanagh, and Brigitte Pientka;
+%%    "Mechanizing Session-Types Using a Structural View:
+%%    Enforcing linearity without linearity";
+%%    OOPSLA 2023
+%%
+%%    (Note: the formulation and uses of lin() are slightly
+%%    different in this paper.)
+
+%% The session-type system is derived from:
+%%
+%%    Philip Wadler; "Propositions as Sessions"; ICFP 2012
+
+Specification "sess".
+
+Close tp.
+
+Theorem dual_det : forall A B1 B2, {dual A B1} -> {dual A B2} -> B1 = B2.
+IH : induction on 1. intros HdualA HdualB. case HdualA.
+- case HdualB. search.
+- case HdualB. search.
+- HdualA1 HdualB1 => HdualA2 HdualB2 : case HdualB.
+  apply IH to *HdualA1 *HdualA2. apply IH to *HdualB1 *HdualB2. search.
+- HdualA1 HdualB1 => HdualA2 HdualB2 : case HdualB.
+  apply IH to *HdualA1 *HdualA2. apply IH to *HdualB1 *HdualB2. search.
+- HdualA1 HdualB1 => HdualA2 HdualB2 : case HdualB.
+  apply IH to *HdualA1 *HdualA2. apply IH to *HdualB1 *HdualB2. search.
+- HdualA1 HdualB1 => HdualA2 HdualB2 : case HdualB.
+  apply IH to *HdualA1 *HdualA2. apply IH to *HdualB1 *HdualB2. search.
+
+Theorem dual_sym : forall A B, {dual A B} -> {dual B A}.
+IH : induction on 1. intros Hdual. case Hdual.
+- search.
+- search.
+- HdualA HdualB => apply IH to *HdualA. apply IH to *HdualB. search.
+- HdualA HdualB => apply IH to *HdualA. apply IH to *HdualB. search.
+- HdualA HdualB => apply IH to *HdualA. apply IH to *HdualB. search.
+- HdualA HdualB => apply IH to *HdualA. apply IH to *HdualB. search.
+
+Define name : A -> prop by
+; nabla x, name x.
+
+Define fresh : A -> B -> prop by
+; nabla x, fresh x Z.
+
+Theorem member_prune[A]: forall (E: A -> o) L, nabla x, member (E x) L ->
+  exists F, E = x\ F.
+IH : induction on 1. intros Hmem. case Hmem.
+- search.
+- HmemTail => apply IH to *HmemTail. search.
+
+Define ctx : olist -> prop by
+; ctx nil
+; nabla x, ctx (hyp x A :: G) := ctx G.
+
+Theorem ctx_mem : forall E G, ctx G -> member E G ->
+  exists X A, E = hyp X A /\ fresh X A.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- HctxTail => case Hmem.
+  + search.
+  + HmemTail => apply member_prune to HmemTail.
+    apply IH to *HctxTail *HmemTail. search.
+
+Theorem hyp_same : forall G A B, nabla x, ctx G ->
+  {G, hyp x A |- hyp x B} -> A = B.
+intros Hctx Hseq. HseqBody HseqMem : case Hseq. case HseqMem.
+- case HseqBody. search.
+- Hmem => apply member_prune to Hmem. apply ctx_mem to Hctx Hmem. case HseqBody.
+
+Theorem str_hyp : forall G C X A, nabla y, ctx G ->
+  {G, hyp y C |- hyp X A} -> {G |- hyp X A}.
+IH : induction on 2. intros Hctx Hseq. HseqBody HseqMem : case Hseq.
+  case HseqMem.
+- case HseqBody.
+- Hmem => apply member_prune to Hmem.
+  apply ctx_mem to Hctx Hmem. case HseqBody. search.
+
+Theorem str_dual : forall G A B, ctx G -> {G |- dual A B} -> {dual A B}.
+IH : induction on 2. intros Hctx Hdual. case Hdual ; try search.
+- HdualA HdualB => apply IH to _ *HdualA. apply IH to _ *HdualB. search.
+- HdualA HdualB => apply IH to _ *HdualA. apply IH to _ *HdualB. search.
+- HdualA HdualB => apply IH to _ *HdualA. apply IH to _ *HdualB. search.
+- HdualA HdualB => apply IH to _ *HdualA. apply IH to _ *HdualB. search.
+- Hseq Hmem => Hfresh : apply ctx_mem to Hctx Hmem. case Hfresh. case Hseq.
+
+Theorem str_lin: forall G P, ctx G -> {G |- lin P} -> {lin P}.
+IH : induction on 2. intros Hctx Hlin. case Hlin ; try search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+
+%% The str_lin theorem is stronger than the following, which is the version
+%% that was proved in Beluga.
+Theorem str_lin_as_beluga : forall G A P, nabla y, ctx G ->
+  {G, hyp y A |- lin P} -> {G |- lin P}.
+IH : induction on 2. intros Hctx Hlin. case Hlin ; try search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinP HlinQ => apply IH to _ *HlinP with y = n1.
+  apply IH to _ *HlinQ with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinP HlinQ => apply IH to _ *HlinP. apply IH to _ *HlinQ. search.
+- HlinP HlinQ => apply IH to _ *HlinP with y = n1.
+  apply IH to _ *HlinQ with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinSub => apply IH to _ *HlinSub with y = n1. search.
+- HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+
+Theorem str_wtp : forall G C P, nabla y, ctx G ->
+  {G, hyp y C |- wtp P} -> {G |- wtp P}.
+IH : induction on 2. intros Hctx Hwtp. case Hwtp.
+- Hdual HhypA HhypB => apply str_dual to _ *Hdual.
+  apply str_hyp to _ *HhypA.
+  apply str_hyp to _ *HhypB.
+  search.
+- Hhyp => apply str_hyp to _ *Hhyp. search.
+- Hhyp HwtpSub => apply str_hyp to _ *Hhyp.
+  apply IH to _ *HwtpSub. search.
+- Hhyp HwtpP HwtpQ =>
+   apply str_hyp to _ *Hhyp. apply IH to _ *HwtpP. apply IH to _ *HwtpQ. search.
+- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. apply IH to _ *HwtpSub. search.
+- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. apply IH to _ *HwtpSub. search.
+- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. apply IH to _ *HwtpSub. search.
+- Hhyp HwtpP HwtpQ =>
+   apply str_hyp to _ *Hhyp. apply IH to _ *HwtpP. apply IH to _ *HwtpQ. search.
+- Hdual HlinP HlinQ HwtpP HwtpQ => apply str_dual to _ *Hdual.
+  apply str_lin to _ *HlinP. apply str_lin to _ *HlinQ.
+  apply IH to _ *HwtpP. apply IH to _ *HwtpQ. search.
+- Hseq Hmem => case Hmem.
+  + case Hseq.
+  + HmemTail => apply ctx_mem to _ *HmemTail. case Hseq.
+
+Theorem str_cong1 : forall G C P Q, nabla y, ctx G ->
+  {G, hyp y C |- cong1 P (Q y)} ->
+  exists R, Q = y\ R /\ {G |- cong1 P R}.
+IH : induction on 2. intros Hctx Hcong1. case Hcong1.
+- Hdual => apply str_dual to _ *Hdual. search.
+- search.
+- Hseq Hmem => case Hmem.
+  + case Hseq.
+  + HmemTail =>
+     apply member_prune to HmemTail. apply ctx_mem to _ HmemTail. case Hseq.
+
+Theorem str_cong : forall G C P Q, nabla y, ctx G ->
+  {G, hyp y C |- cong P (Q y)} ->
+  exists R, Q = y\ R /\ {G |- cong P R}.
+IH : induction on 2. intros Hctx Hcong. case Hcong.
+- search.
+- Hcong1 HcongRest => apply str_cong1 to _ *Hcong1.
+  apply IH to _ *HcongRest. search.
+- Hseq Hmem => case Hmem.
+  + case Hseq.
+  + HmemTail =>
+     apply member_prune to HmemTail. apply ctx_mem to _ HmemTail. case Hseq.
+
+Theorem str_step : forall G C P Q, nabla y, ctx G ->
+  {G, hyp y C |- step P (Q y)} ->
+  exists R, Q = y\ R /\ {G |- step P R}.
+IH : induction on 2. intros Hctx Hstep. case Hstep ; try search.
+- HstepSub => apply IH to _ *HstepSub. search.
+- HstepSub => apply IH to _ *HstepSub. search.
+- HcongP HstepMid HcongQ =>
+   apply str_cong to _ *HcongP. apply IH to _ *HstepMid.
+     apply str_cong to _ *HcongQ. search.
+- Hseq Hmem => case Hmem.
+  + case Hseq.
+  + HmemTail =>
+     apply member_prune to HmemTail. apply ctx_mem to _ HmemTail. case Hseq.
+
+Theorem lin_relevant : forall G P, ctx G -> {G |- lin (x\ P)} -> false.
+IH : induction on 2. intros Hctx Hlin. case Hlin.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinSub => apply IH to _ *HlinSub.
+- HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+
+Theorem lin_cong1 : forall G A P Q, nabla x, ctx G ->
+  {G, hyp x A |- cong1 (P x) (Q x)} -> {G |- lin P} -> {G |- lin Q}.
+IH : induction on 2. intros Hctx Hcong1 HlinP. case Hcong1.
+- Hdual => apply str_dual to _ *Hdual. case HlinP.
+  + search.
+  + search.
+  + Hlin Hmem => apply ctx_mem to _ Hmem. case Hlin.
+- case HlinP.
+  + HlinNested => case HlinNested.
+    * search.
+    * search.
+    * Hlin Hmem =>
+       apply member_prune to Hmem. apply ctx_mem to _ Hmem. case Hlin.
+  + search.
+  + Hlin Hmem => apply ctx_mem to _ Hmem. case Hlin.
+- Hcong1Ctx Hmem => case Hmem.
+  + case Hcong1Ctx.
+  + HmemTail =>
+     apply member_prune to HmemTail. apply ctx_mem to _ HmemTail.
+       case Hcong1Ctx.
+
+Theorem lin_cong : forall G A P Q, nabla x, ctx G ->
+  {G, hyp x A |- cong (P x) (Q x)} -> {G |- lin P} -> {G |- lin Q}.
+IH : induction on 2. intros Hctx Hcong Hlin. case Hcong.
+- search.
+- Hcong1 HcongRest => HlinQ : apply lin_cong1 to _ *Hcong1 *Hlin.
+  apply IH to _ *HcongRest *HlinQ. search.
+- HcongCtx Hmem => case Hmem.
+  + case HcongCtx.
+  + HmemTail =>
+     apply member_prune to HmemTail. apply ctx_mem to Hctx HmemTail.
+       case HcongCtx.
+
+Theorem wtp_cong1 : forall G P Q, ctx G ->
+  {G |- cong1 P Q} -> {G |- wtp P} -> {G |- wtp Q}.
+IH : induction on 2. intros Hctx Hcong1 Hwtp. case Hcong1.
+- HdualA => case Hwtp.
+  + HdualB => HdualA2 : apply str_dual to _ *HdualA.
+    HdualB2 : apply str_dual to _ *HdualB.
+    apply dual_det to HdualA2 HdualB2. apply dual_sym to *HdualB2. search.
+  + HwtpSeq Hmem => apply ctx_mem to _ Hmem. case HwtpSeq.
+- case Hwtp.
+  + HdualA HlinInner _ HwtpInner => case HlinInner.
+    * HlinInner2 => apply lin_relevant to _ *HlinInner2.
+    * case HwtpInner.
+      -- HdualB2 HlinP HlinQ HwtpP => apply str_dual to _ *HdualA.
+        apply str_dual to _ *HdualB2. apply str_wtp to _ *HwtpP.
+        apply str_lin to _ *HlinP. apply str_lin to _ *HlinQ. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply member_prune to Hmem.
+          apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpSeq Hmem => apply ctx_mem to _ Hmem. case HwtpSeq.
+- HcongCtx Hmem => apply ctx_mem to _ Hmem. case HcongCtx.
+
+Theorem wtp_cong : forall G P Q, ctx G ->
+  {G |- cong P Q} -> {G |- wtp P} -> {G |- wtp Q}.
+IH : induction on 2. intros Hctx Hcong Hwtp. case Hcong.
+- search.
+- Hcong1 HcongRest => HwtpQ : apply wtp_cong1 to _ *Hcong1 *Hwtp.
+  apply IH to _ *HcongRest *HwtpQ. search.
+- HcongCtx Hmem => apply ctx_mem to _ Hmem. case HcongCtx.
+
+Theorem lin_s : forall G A P Q, nabla x, ctx G ->
+   {G, hyp x A |- step (P x) (Q x)} ->
+   {G, hyp x A |- wtp (P x)} ->
+   {G |- lin P} ->
+   {G |- lin Q}.
+IH : induction on 2. intros Hctx Hstep Hwtp Hlin. case Hstep.
+- case Hlin.
+  + HlinFwd => case HlinFwd.
+    * case Hwtp.
+      -- _ _ HlinQ => apply str_lin to _ *HlinQ. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + !Pfwd HlinQ => inst HlinQ with n1 = Pfwd. search.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin.
+  + HlinFwd => case HlinFwd.
+    * case Hwtp.
+      -- _ _ HlinQ => apply str_lin to _ *HlinQ. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + !Pfwd HlinQ => inst HlinQ with n1 = Pfwd. search.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin.
+  + HlinClose => apply lin_relevant to _ *HlinClose.
+  + HlinWait => case HlinWait ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin.
+  + Hout => case Hout ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + Hinp => case Hinp ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin.
+  + Hinl => case Hinl ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + Hchoice => case Hchoice ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin.
+  + Hinr => case Hinr ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + Hchoice => case Hchoice ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + HwaitP => case HwaitP ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hout => case Hout ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hout => case Hout ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hinp => case Hinp ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hinl => case Hinl ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hinr => case Hinr ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- case Hlin ; try search.
+  + Hchoice => case Hchoice ; try search.
+    HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- HstepInner => case Hlin.
+  + HlinP => case Hwtp.
+    * _ _ _ HwtpP => permute (n1 n2) HlinP.
+      HlinR : apply IH to _ *HstepInner *HwtpP *HlinP.
+      apply str_lin to _ *HlinR. search.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+  + apply str_step to _ HstepInner. search.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- HstepInner => case Hlin.
+  + apply str_step to _ *HstepInner. search.
+  + HlinQ => case Hwtp.
+    * _ _ _ _ HwtpQ => permute (n1 n2) HlinQ.
+      HlinR : apply IH to _ *HstepInner *HwtpQ *HlinQ.
+      apply str_lin to _ *HlinR. search.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+- HcongP HstepMid HcongQ => HlinQ1 : apply lin_cong to _ HcongP *Hlin.
+  HwtpQ1 : apply wtp_cong to _ *HcongP *Hwtp.
+  HlinR : apply IH to _ *HstepMid *HwtpQ1 *HlinQ1.
+  apply lin_cong to _ *HcongQ *HlinR. search.
+- HstepCtx HmemCons => case HmemCons.
+  + case HstepCtx.
+  + Hmem => apply ctx_mem to _ Hmem. case HstepCtx.
+
+Theorem wtp_s : forall G P Q, ctx G ->
+   {G |- step P Q} ->
+   {G |- wtp P} ->
+   {G |- wtp Q}.
+IH : induction on 2. intros Hctx Hstep Hwtp. case Hstep.
+- !Yfwd => case Hwtp.
+  + HdualAB _ _ HwtpFwd HwtpQ => case HwtpFwd.
+    * HdualA HhypA HhypB => HctxSeq HmemCons : case HhypA. case HmemCons.
+      -- case HctxSeq. HdualA2 : apply str_dual to _ *HdualA.
+        HdualAB2 : apply str_dual to _ *HdualAB.
+        apply dual_det to HdualA2 *HdualAB2.
+        HwtpY : inst HwtpQ with n1 = Yfwd.
+        HwtpCut : cut HwtpY with HhypB.
+        apply str_wtp to _ *HwtpCut. search.
+      -- Hmem =>
+         apply member_prune to Hmem. apply ctx_mem to Hctx Hmem. case HctxSeq.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem =>
+         apply member_prune to Hmem. apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- !Xfwd => case Hwtp.
+  + HdualAB _ _ HwtpFwd HwtpQ => case HwtpFwd.
+    * HdualA HhypA HhypB => apply hyp_same to _ *HhypB.
+      HdualB1B : apply str_dual to _ *HdualAB.
+      HdualA1B1 : apply str_dual to _ *HdualA.
+      HdualB1A1 : apply dual_sym to *HdualA1B1.
+      apply dual_det to HdualB1B *HdualB1A1.
+      HwtpQX : inst HwtpQ with n1 = Xfwd.
+      HwtpX : cut HwtpQX with HhypA.
+      apply str_wtp to _ *HwtpX. search.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem =>
+         apply member_prune to Hmem. apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualOneB _ _ _ HwtpWait =>
+     HdualOne : apply str_dual to _ *HdualOneB. case HdualOne. case HwtpWait.
+    * _ HwtpSub => apply str_wtp to _ *HwtpSub. search.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualTens HlinOut HlinInp HwtpOut HwtpInp =>
+     HdualTens2 : apply str_dual to _ *HdualTens. case HdualTens2. case HwtpOut.
+    * HhypTens HwtpP HwtpQ => case HwtpInp.
+      -- HhypParr HwtpQ1 => apply hyp_same to _ *HhypTens.
+        apply hyp_same to _ *HhypParr.
+        apply str_wtp to _ *HwtpP.
+        apply str_wtp to _ *HwtpQ.
+        apply str_wtp to _ *HwtpQ1.
+        case HlinOut.
+        ++ case HlinInp.
+          ** search.
+          ** HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+        ++ HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualPlus HlinInl HlinChoice HwtpInl HwtpChoice =>
+     HdualPlus2 : apply str_dual to _ *HdualPlus. case HdualPlus2. case HwtpInl.
+    * HhypPlus HwtpP1 => case HwtpChoice.
+      -- HhypWith HwtpQ1 HwtpQ2 => case HlinInl.
+        ++ case HlinChoice.
+          ** apply hyp_same to _ *HhypPlus. apply hyp_same to _ *HhypWith.
+            apply str_wtp to _ *HwtpP1. apply str_wtp to _ *HwtpQ1.
+            apply str_wtp to _ *HwtpQ2. search.
+          ** HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+        ++ HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HwtpCtx HmemCons => case HmemCons.
+      -- case HwtpCtx.
+      -- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualPlus HlinInr HlinChoice HwtpInr HwtpChoice =>
+     HdualPlus2 : apply str_dual to _ *HdualPlus. case HdualPlus2. case HlinInr.
+    * case HlinChoice.
+      -- case HwtpInr.
+        ++ HhypPlus HwtpP => case HwtpChoice.
+          ** HhypWith HwtpP2 HwtpQ => apply hyp_same to _ *HhypPlus.
+            apply hyp_same to _ *HhypWith.
+            apply str_wtp to _ *HwtpP. apply str_wtp to _ *HwtpQ. search.
+          ** HwtpCtx HmemCons => case HmemCons.
+            --- case HwtpCtx.
+            --- Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+        ++ HwtpCtx HmemCons => case HmemCons.
+          ** case HwtpCtx.
+          ** Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+      -- HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinWait _ HwtpWait HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinWait.
+    * case HwtpWait.
+      -- HhypX HwtpSub => apply str_hyp to _ *HhypX. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinOut _ HwtpOut HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinOut.
+    * case HwtpOut.
+      -- Hhyp _ HwtpP2 =>
+         apply str_hyp to _ *Hhyp. apply str_wtp to _ *HwtpP2. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinP => apply lin_relevant to _ HlinP.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinOut _ HwtpOut HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinOut.
+    * HlinP => apply lin_relevant to _ HlinP.
+    * case HwtpOut.
+      -- Hhyp HwtpP =>
+         apply str_hyp to _ *Hhyp. apply str_wtp to _ *HwtpP. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinInp _ HwtpInp HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinInp.
+    * case HwtpInp.
+      -- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinInl _ HwtpInl HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinInl.
+    * case HwtpInl.
+      -- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinInr _ HwtpInr HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinInr.
+    * case HwtpInr.
+      -- Hhyp HwtpSub => apply str_hyp to _ *Hhyp. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- case Hwtp.
+  + HdualAB HlinChoice _ HwtpChoice HwtpQ =>
+     HdualAB2 : apply str_dual to _ *HdualAB. case HlinChoice.
+    * case HwtpChoice.
+      -- Hhyp => apply str_hyp to _ *Hhyp. search.
+      -- HwtpCtx HmemCons => case HmemCons.
+        ++ case HwtpCtx.
+        ++ Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+    * HlinCtx Hmem => apply ctx_mem to _ Hmem. case HlinCtx.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- HstepP => case Hwtp.
+  + _ HlinP _ HwtpP => apply IH to _ HstepP HwtpP.
+    apply lin_s to _ *HstepP *HwtpP *HlinP with G = G. search.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- HstepQ => case Hwtp.
+  + _ _ HlinQ _ HwtpQ => apply IH to _ HstepQ HwtpQ.
+    apply lin_s to _ *HstepQ *HwtpQ *HlinQ with G = G. search.
+  + HwtpCtx Hmem => apply ctx_mem to _ Hmem. case HwtpCtx.
+- HcongP HstepMid HcongQ => HwtpQ1 : apply wtp_cong to _ *HcongP *Hwtp.
+  HwtpR : apply IH to _ *HstepMid *HwtpQ1.
+  apply wtp_cong to _ *HcongQ *HwtpR. search.
+- HstepCtx Hmem => apply ctx_mem to _ Hmem. case HstepCtx.

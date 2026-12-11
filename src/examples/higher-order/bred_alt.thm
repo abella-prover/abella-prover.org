@@ -1,0 +1,89 @@
+Specification "bred_alt".
+
+Close tm, p.
+
+Define ctx2 : olist -> olist -> prop by
+  ctx2 nil nil
+; nabla x p,
+    ctx2 (bred x x :: G) (path x p :: D) := ctx2 G D
+; nabla x,
+    ctx2 ((pi u\ bred N u => bred x u) :: G)
+         ((pi q\ path N q => path x q) :: D) :=
+      ctx2 G D.
+
+Define name : tm -> prop by
+  nabla n, name n.
+
+Define fresh : tm -> tm -> prop by
+  nabla n, fresh n X.
+
+Define pname : p -> prop by
+  nabla p, pname p.
+
+
+Define btctx : olist -> olist -> prop by
+  btctx nil nil
+; nabla x,
+    btctx (bred x x :: L) (tm x :: K) :=
+      btctx L K.
+
+Theorem btctx_mem1 : forall L K F,
+  btctx L K -> member F K -> exists X, F = tm X /\ name X.
+IH : induction on 1. intros Hbtctx Hmem. case Hbtctx.
+- case Hmem.
+- HbtctxSub => case Hmem.
+  + search.
+  + HmemSub => apply IH to *HbtctxSub *HmemSub. search.
+
+Theorem btctx_mem2 : forall L K F,
+  btctx L K -> member F L ->
+    exists x, (F = bred x x /\ name x).
+IH : induction on 1. intros Hbtctx Hmem. case Hbtctx.
+- case Hmem.
+- HbtctxSub => case Hmem.
+  + search.
+  + HmemSub => Hname : apply IH to *HbtctxSub *HmemSub.
+    case Hname.
+    * search.
+    * search.
+
+Theorem btctx_sync : forall L K x,
+  btctx L K ->
+  member (tm x) K ->
+  member (bred x x) L.
+IH : induction on 1. intros Hbtctx Hmem. case Hbtctx.
+- case Hmem.
+- HbtctxSub => case Hmem.
+  + search.
+  + HmemSub => apply IH to *HbtctxSub *HmemSub. search.
+
+Theorem bred_subst : forall L K R U N V, nabla x,
+  btctx L K ->
+  {L, bred x x |- bred (R x) (U x)} ->
+  {L |- bred N V} ->
+  {L |- bred (R N) (U V)}.
+IH : induction on 2. intros Hbtctx Hbred HbredN. case Hbred.
+- HbredAbs => apply IH to _ *HbredAbs *HbredN. search.
+- HbredApp1 HbredApp2 => apply IH to Hbtctx *HbredApp1 HbredN.
+  apply IH to *Hbtctx *HbredApp2 *HbredN. search.
+- HbredBeta => apply IH to *Hbtctx *HbredBeta *HbredN. search.
+- HbredVar HmemVar => case HmemVar.
+  + case HbredVar. search.
+  + HmemBt => Hname : apply btctx_mem2 to Hbtctx HmemBt.
+    case HbredVar. case Hname.
+    * search.
+    * search.
+
+
+Theorem bred_terminate :  forall L K M,
+  btctx L K -> {K |- tm M} -> exists U, {L |- bred M U}.
+IH : induction on 2. intros Hbtctx Htm. case Htm.
+- HtmAbs => apply IH to _ *HtmAbs. search.
+- HtmApp1 HtmApp2 => apply IH to Hbtctx *HtmApp1.
+  apply IH to *Hbtctx *HtmApp2. search.
+- HtmN HtmR => HbredN : apply IH to _ *HtmN.
+  HbredR : apply IH to _ *HtmR.
+  apply bred_subst to *Hbtctx *HbredR *HbredN. search.
+- HtmHyp HmemTm => apply btctx_mem1 to Hbtctx HmemTm.
+  case HtmHyp.
+  apply btctx_sync to *Hbtctx *HmemTm. search.

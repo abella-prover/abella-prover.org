@@ -1,0 +1,26 @@
+Specification "processes_terms".
+
+Define trans : pt -> (pt -> pt) -> prop by
+   nabla x, trans x (out x)
+;  trans (app U V) a\nu b\nu x\par (P b) (par (out2 b x a) (in x Q))
+      := trans U P /\ trans V Q
+;  trans (abs U) a\in2 a P := nabla x, trans (U x) (P x)
+;  trans (subex U V) a\nu x\par (P x a) (in x Q)
+      := (nabla y, trans (U y) (P y)) /\ trans V Q.
+
+Theorem trans_fonc : forall U P Q,
+  trans U P -> trans U Q -> P = Q.
+
+IHtrans : induction on 1. intros HtransP HtransQ. case HtransP.
+- case HtransQ. search.
+- HtransU1 HtransV1 =>
+  HtransU2 HtransV2 : case HtransQ.
+  apply IHtrans to *HtransU1 *HtransU2.
+  apply IHtrans to *HtransV1 *HtransV2. search.
+- HtransU1 =>
+  HtransU2 : case HtransQ.
+  apply IHtrans to *HtransU1 *HtransU2. search.
+- HtransU1 HtransV1 =>
+  HtransU2 HtransV2 : case HtransQ.
+  apply IHtrans to *HtransU1 *HtransU2.
+  apply IHtrans to *HtransV1 *HtransV2. search.

@@ -1,0 +1,514 @@
+%% Girard's proof of strong normalization of the simply-typed lambda-calculus
+%%
+%% This is based on the presentation in Girard's Proofs and Types.
+
+Specification "stlc-strong-norm".
+Close tm, ty.
+
+%% Conventions:
+%% Types: A, B, C
+%% Terms: M, N, P, R, U, V
+%% Contexts: L, K
+
+Define sn : tm -> prop by
+  sn M := forall N, {step M N} -> sn N.
+
+Define neutral : tm -> prop by
+  neutral M := forall A R, M = abs A R -> false.
+
+%% Reduce is the logical relation used to prove normalization.
+%%
+%% This definition uses itself recursively in a negative context (the
+%% left side of an implication). In order to guarantee consistency of
+%% the system we must ensure this definition is stratified. Note the
+%% second argument to reduce is strictly smaller in the (negative)
+%% recursive occurrence, thus the definition is indeed stratified.
+
+Define reduce : tm -> ty -> prop by
+  reduce M top := {of M top} /\ sn M ;
+  reduce M (arrow A B) :=
+    {of M (arrow A B)} /\
+    (forall U, reduce U A -> reduce (app M U) B).
+
+Theorem reduce_of : forall A M, reduce M A -> {of M A}.
+intros Hred.
+case Hred.
+- search.
+- search.
+
+% ctx defines the context of "of M A" judgments. The judgment {ty A}
+% ensures that all types in the context are well-formed, e.g. they do
+% not contain nominal constants.
+Define ctx : olist -> prop by
+  ctx nil ;
+  nabla x, ctx (of x A :: L) := {ty A} /\ ctx L.
+
+Define name : tm -> prop by
+  nabla x, name x.
+
+Theorem ctx_member : forall E L,
+  ctx L -> member E L -> exists X A, E = of X A /\ name X /\ {ty A}.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- _ HctxTail => case Hmem.
+  + search.
+  + HmemTail => apply IH to *HctxTail *HmemTail. search.
+
+Theorem ty_ignores_ctx : forall L A,
+  ctx L -> {L |- ty A} -> {ty A}.
+IH : induction on 2. intros Hctx Hty. case Hty.
+- search.
+- HtyA HtyB => apply IH to Hctx HtyA.
+  apply IH to *Hctx *HtyB. search.
+- HtyExt Hmem => Hname : apply ctx_member to *Hctx *Hmem.
+  case HtyExt.
+
+% Some nice inversion lemmas for typing judgements in a non-empty context
+
+Theorem case_of_app : forall L M N B,
+  ctx L -> {L |- of (app M N) B} ->
+    exists A, {L |- of M (arrow A B)} /\ {L |- of N A}.
+intros Hctx Hof. case Hof.
+- search.
+- HofExt Hmem => Hname : apply ctx_member to *Hctx *Hmem.
+  case Hname. case HofExt.
+
+Theorem case_of_abs : forall L M A B,
+  ctx L -> {L |- of (abs A M) B} ->
+    exists C, B = arrow A C /\ {ty A} /\ nabla x, {L, of x A  |- of (M x) C}.
+intros Hctx Hof. case Hof.
+- HtyA HofR => Hty : apply ty_ignores_ctx to *Hctx *HtyA.
+  search.
+- HofExt Hmem => Hname : apply ctx_member to *Hctx *Hmem.
+  case Hname. case HofExt.
+
+% Subject reduction - generalized version
+Theorem of_step_ext : forall L M N A,
+  ctx L -> {L |- of M A} -> {step M N} -> {L |- of N A}.
+IH : induction on 3. intros Hctx Hof Hstep. case Hstep.
+- !M1 !N1 !M' HstepM =>
+  HofM HofN : apply case_of_app to Hctx Hof.
+  HofMstep : apply IH to Hctx HofM HstepM.
+  search.
+- !M1 !N1 !N' HstepN =>
+  HofM HofN : apply case_of_app to Hctx Hof.
+  HofNstep : apply IH to Hctx HofN HstepN.
+  search.
+- !M1 !R !A1 =>
+  HofAbs HofArg : apply case_of_app to Hctx Hof.
+  _ HseqAbs : apply case_of_abs to Hctx HofAbs.
+  HseqInst : inst HseqAbs with n1 = M1.
+  HofBeta : cut HseqInst with HofArg.
+  search.
+- !R !R' !A1 HstepR =>
+  _ HseqAbs : apply case_of_abs to Hctx Hof.
+  HseqStep : apply IH to _ HseqAbs HstepR.
+  search.
+
+Theorem of_step : forall M N A,
+  {of M A} -> {step M N} -> {of N A}.
+intros Hof Hstep.
+apply of_step_ext to _ Hof Hstep.
+search.
+
+Theorem sn_step : forall M N,
+  sn M -> {step M N} -> sn N.
+intros Hsn Hstep.
+HsnNext : case Hsn.
+HsnN : apply HsnNext to Hstep.
+search.
+
+% CR2
+Theorem reduce_step : forall M N A,
+  reduce M A -> {step M N} -> reduce N A.
+IH : induction on 1. intros Hred Hstep. case Hred.
+- Hof Hsn => apply of_step to Hof Hstep.
+  apply sn_step to Hsn Hstep.
+  search.
+- Hof HredAll => unfold.
+  + apply of_step to Hof Hstep.
+    search.
+  + intros HredU.
+    HredApp : apply HredAll to HredU.
+    apply IH to HredApp _.
+    search.
+
+Theorem sn_app_c : forall M,
+  sn (app M c) -> sn M.
+IH : induction on 1. intros Hsn.
+HsnNext : case Hsn.
+unfold.
+intros Hstep.
+HstepApp : assert {step (app M c) (app N c)}.
+HsnApp : apply HsnNext to HstepApp.
+apply IH to HsnApp.
+search.
+
+% CR1 and CR3 are mutually recursive,
+Theorem cr1_cr3 : forall A,
+  {ty A} ->
+    (forall M, reduce M A -> sn M)
+    /\
+    (forall M, neutral M -> {of M A} ->
+                 (forall P, {step M P} -> reduce P A) ->
+                   reduce M A).
+IH : induction on 1. intros Hty. split*.
+% CR1
+- intros Hred. case Hred.
+  % Atomic case
+  + search.
+  % Arrow case
+  + !B !A1 _ HredAll => HtyA HtyB : case Hty.
+    HneuC : assert 0 neutral c.
+    * unfold.
+      intros Heq.
+      case Heq.
+    * HofC : assert {of c A1}.
+      HstepRed : assert 0 forall P, {step c P} -> reduce P A1.
+      ++ intros HstepP. case HstepP.
+      ++ HcrA1 HcrB1 : apply IH to HtyA.
+        HredC : apply HcrB1 to HneuC HofC HstepRed.
+        HredApp : apply HredAll to HredC.
+        HcrA2 HcrB2 : apply IH to HtyB.
+        HsnApp : apply HcrA2 to HredApp.
+        HsnM : apply sn_app_c to HsnApp.
+        search.
+% CR3
+- Hcr => intros Hneu Hof HstepRed. case Hty.
+  % Atomic type
+  + unfold.
+    * search.
+    * unfold.
+      intros HstepN.
+      HredN : apply HstepRed to HstepN.
+      HsnN : apply Hcr to HredN.
+      search.
+  % Arrow type
+  + !B !A1 HtyA HtyB => unfold.
+    * search.
+    * intros HredU.
+      HcrA HcrB : apply IH to HtyA.
+      HsnU : apply HcrA to HredU.
+      % We want to induct on (sn U) so we have to abstract the
+      % variable U out entirely.
+      Hgen : assert forall U, sn U -> reduce U A1 -> reduce (app M U) B.
+      ++ IHsn : induction on 1. intros HsnU1 HredU1.
+        HsnNext : case HsnU1.
+        HallStep : assert forall P, {step (app M U1) P} -> reduce P B.
+        +++ intros HstepP. case HstepP.
+          ++++ !M' HstepM =>
+            HredM' : apply HstepRed to HstepM.
+            _ HredAllM' : case HredM'.
+            HredAppM' : apply HredAllM' to HredU1.
+            search.
+          ++++ !N' HstepU =>
+            HsnN' : apply HsnNext to HstepU.
+            HredN' : apply reduce_step to HredU1 HstepU.
+            HredAppN' : apply IHsn to HsnN' HredN'.
+            search.
+          ++++ !R !A2 =>
+            HneuEq : case Hneu.
+            apply HneuEq to _.
+        +++ HneuApp : assert 0 neutral (app M U1).
+          ++++ unfold.
+            intros Heq.
+            case Heq.
+          ++++ HofApp : assert {of (app M U1) B}.
+            +++++ apply reduce_of to HredU1.
+              search.
+            +++++ _ HcrB3 : apply IH to HtyB.
+              apply HcrB3 to HneuApp HofApp HallStep.
+              search.
+      ++ HredApp : apply Hgen to HsnU HredU.
+        search.
+
+% CR1
+Theorem reduce_sn : forall A M,
+  {ty A} -> reduce M A -> sn M.
+intros Hty Hred.
+Hcr : apply cr1_cr3 to Hty.
+apply Hcr to Hred.
+search.
+
+% CR3
+Theorem neutral_step_reduce : forall A M,
+  neutral M -> {of M A} -> {ty A} ->
+    (forall P, {step M P} -> reduce P A) ->
+    reduce M A.
+intros Hneu Hof Hty HstepRed.
+_ HcrNe : apply cr1_cr3 to Hty.
+apply HcrNe to Hneu Hof HstepRed.
+search.
+
+Theorem of_ty_ext : forall L M A,
+  ctx L -> {L |- of M A} -> {ty A}.
+IH : induction on 2. intros Hctx Hof. case Hof.
+- HofM => HtyArrow : apply IH to Hctx HofM.
+  case HtyArrow.
+  search.
+- HtyA HofR => apply ty_ignores_ctx to Hctx HtyA.
+  apply IH to _ HofR.
+  search.
+- HtyA => apply ty_ignores_ctx to Hctx HtyA.
+  search.
+- HofExt Hmem => Hname : apply ctx_member to Hctx Hmem.
+  case Hname.
+  case HofExt.
+  search.
+
+Theorem of_ty : forall M A,
+  {of M A} -> {ty A}.
+intros Hof.
+apply of_ty_ext to _ Hof.
+search.
+
+Theorem reduce_const : forall C,
+  {ty C} -> reduce c C.
+intros Hty.
+HneuC : assert 0 neutral c.
+- unfold.
+  intros Heq.
+  case Heq.
+- HallStep : assert forall P, {step c P} -> reduce P C.
+  + intros HstepP.
+    case HstepP.
+  + apply neutral_step_reduce to HneuC _ Hty HallStep.
+    search.
+
+Theorem abs_step_reduce_lemma : forall U M A B,
+  sn U -> sn (M c) -> reduce U A ->
+     (forall V, reduce V A -> reduce (M V) B) ->
+     {of (abs A M) (arrow A B)} ->
+       reduce (app (abs A M) U) B.
+IH : induction on 1. IHsnMc : induction on 2.
+intros HsnU HsnMc HredU HredM HofAbs.
+HallStep : assert forall P, {step (app (abs A M) U) P} -> reduce P B.
+- intros HstepP. case HstepP.
+  % Case 1: (app (abs A M) U) -> (app M' U)
+  + !M' HstepAbs =>
+    !R' HseqAbs : case HstepAbs.
+    HstepMc : inst HseqAbs with n1 = c.
+    HsnNextMc : case HsnMc.
+    HsnRc : apply HsnNextMc to HstepMc.
+    HredApp : apply IHsnMc to HsnU HsnRc HredU _ _
+      with M = R', B = B.
+    * apply of_step to HofAbs _.
+      search.
+    * intros HredV.
+      HredMV : apply HredM to HredV.
+      HstepVV : inst HseqAbs with n1 = V.
+      apply reduce_step to HredMV HstepVV.
+      search.
+    * search.
+  % Case 2: (app (abs A M) U) -> (app (abs A M) N')
+  + !N' HstepU =>
+    HsnNextU : case HsnU.
+    HsnN' : apply HsnNextU to HstepU.
+    HredN' : apply reduce_step to HredU HstepU.
+    HredAppN' : apply IH to HsnN' HsnMc HredN' HredM HofAbs
+      with M = M.
+    search.
+  % Case 3: (app (abs A M) U) -> (M U)
+  + apply HredM to HredU.
+    search.
+- HneuApp : assert 0 neutral (app (abs A M) U).
+  + unfold.
+    intros Heq.
+    case Heq.
+  + HofApp : assert {of (app (abs A M) U) B}.
+    * apply reduce_of to HredU.
+      search.
+    * HtyB : apply of_ty to HofApp.
+      apply neutral_step_reduce to HneuApp HofApp HtyB HallStep.
+      search.
+
+
+Theorem abs_step_reduce : forall M A B,
+  {of (abs A M) (arrow A B)} ->
+  (forall V, reduce V A -> reduce (M V) B) ->
+    reduce (abs A M) (arrow A B).
+intros HofAbs HredM.
+unfold.
+- search.
+- intros HredU.
+  HtyArrow : apply of_ty to HofAbs.
+  HtyA HtyB : case HtyArrow.
+  HredC : apply reduce_const to HtyA.
+  HredMc : apply HredM to HredC.
+  HsnU : apply reduce_sn to HtyA HredU.
+  HsnMc : apply reduce_sn to HtyB HredMc.
+  apply abs_step_reduce_lemma to HsnU HsnMc HredU HredM HofAbs
+    with M = M.
+  search.
+
+%% Properties about nominal constants, e.g. where they can and cannot occur.
+
+% A term is closed if it can be typed in the empty context
+Define closed : tm -> prop by
+  closed M := exists A, {of M A}.
+
+Theorem member_prune : forall (L:olist) E, nabla (x:tm),
+  member (E x) L -> exists F, E = y\F.
+IH : induction on 1. intros Hmem. case Hmem.
+- search.
+- HmemTail => apply IH to HmemTail. search.
+
+% A term cannot contain a nominal variable which does not appear in
+% its typing context L.
+Theorem prune_of : forall L R A, nabla (x:tm),
+  ctx L -> {L |- of (R x) A} -> exists M, R = y\M.
+IH : induction on 2. intros Hctx Hof. case Hof.
+- HofM HofN => apply IH to Hctx HofM.
+  apply IH to Hctx HofN. search.
+- HtyA HofR => apply ty_ignores_ctx to Hctx HtyA.
+  apply IH to _ HofR. search.
+- search.
+- HofExt Hmem => apply member_prune to Hmem.
+  Hname : apply ctx_member to Hctx Hmem.
+  case Hname. case HofExt.
+  search.
+
+% Closed terms cannot contain any nominal constants
+Theorem prune_closed : forall R, nabla (x:tm),
+  closed (R x) -> exists M, R = y\M.
+intros Hclosed.
+Hof : case Hclosed.
+apply prune_of to _ Hof.
+search.
+
+Theorem reduce_closed : forall M A, reduce M A -> closed M.
+intros Hred.
+apply reduce_of to Hred.
+search.
+
+Theorem prune_reduce : forall R A, nabla (x:tm),
+  reduce (R x) A -> exists M, R = y\M.
+intros Hred.
+Hclosed : apply reduce_closed to Hred.
+apply prune_closed to Hclosed.
+search.
+
+%% Now we need to state the generalize theorem. This will require reasoning
+%% about all possible closed instantiations of an open term.
+
+% Suppose that {L |- of M A} is true. Then M is an open term with nominal
+% constants that are listed in L. The judgment "subst L M N" holds for all
+% instantiations N of the nominal constants in M with terms that satisfy
+% the reduce relation for their respective types. The key to defining this
+% judgment is the use of nabla in the head of a definition which extracts
+% a nominal constant from L and M. The definition of subst then substitutes
+% for this nominal constant and continues processing the list L.
+Define subst : olist -> tm -> tm -> prop by
+  subst nil M M ;
+  nabla x, subst (of x A :: L) (R x) M :=
+    exists U, reduce U A /\ subst L (R U) M.
+
+% Subst on a closed term has no effect
+Theorem closed_subst : forall L M N,
+  closed M -> subst L M N -> M = N.
+IH : induction on 2. intros Hclosed Hsubst. case Hsubst.
+- search.
+- Hred HsubstTail => apply prune_closed to Hclosed.
+  apply IH to Hclosed HsubstTail.
+  search.
+
+Theorem subst_const : forall L M,
+  subst L c M -> M = c.
+IH : induction on 1. intros Hsubst. case Hsubst.
+- search.
+- _ HsubstTail => apply IH to HsubstTail. search.
+
+Theorem subst_var : forall L M N A,
+  ctx L -> member (of M A) L -> subst L M N -> reduce N A.
+IH : induction on 1. intros Hctx Hmem Hsubst. case Hctx.
+- case Hmem.
+- _ HctxTail => case Hmem.
+  + HredU HsubstTail : case Hsubst.
+    HclosedU : apply reduce_closed to HredU.
+    apply closed_subst to HclosedU HsubstTail.
+    search.
+  + HmemTail => HredU HsubstTail : case Hsubst.
+    apply member_prune to HmemTail.
+    HredTail : apply IH to HctxTail HmemTail HsubstTail.
+    search.
+
+Theorem subst_app : forall L M N R,
+  ctx L -> subst L (app M N) R ->
+    exists MR NR, R = app MR NR /\ subst L M MR /\ subst L N NR.
+IH : induction on 1. intros Hctx Hsubst. case Hctx.
+- case Hsubst.
+  search.
+- _ HctxTail => HredU HsubstTail : case Hsubst.
+  HsubstM HsubstN : apply IH to HctxTail HsubstTail.
+  search.
+
+% This theorem has a {ty A} hypothesis to ensure that no nominal variables
+% can appear in A and thus substitutions do not affect A
+Theorem subst_abs : forall L M R A,
+  ctx L -> subst L (abs A M) R -> {ty A} ->
+      exists MR, R = abs A MR /\
+        (forall U, reduce U A ->
+                     nabla x, subst (of x A :: L) (M x) (MR U)).
+IH : induction on 1. intros Hctx Hsubst HtyA. case Hctx.
+- case Hsubst.
+  exists M. split.
+  + search.
+  + intros HredU. search.
+- _ HctxTail => HredU HsubstTail : case Hsubst.
+  !MR HsubstAbs : apply IH to HctxTail HsubstTail HtyA.
+  exists MR. split.
+  + search.
+  + intros HredU1.
+    apply prune_reduce to HredU1.
+    HsubstExt : apply HsubstAbs to HredU1.
+    case HsubstExt.
+    search.
+
+Theorem subst_preserves_ty : forall L M N A,
+  ctx L -> subst L M N -> {L |- of M A} -> {of N A}.
+IH : induction on 1. intros Hctx Hsubst Hof. case Hctx.
+- case Hsubst.
+  search.
+- _ HctxTail => !U HredU HsubstTail : case Hsubst.
+  HofU : apply reduce_of to HredU.
+  HseqInst : inst Hof with n1 = U.
+  Hcut : cut HseqInst with HofU.
+  apply of_ty_ext to _ Hof.
+  apply IH to HctxTail HsubstTail Hcut.
+  search.
+
+Theorem strong_norm_ext : forall L M R A,
+  ctx L -> {L |- of M A} -> subst L M R -> reduce R A.
+IH : induction on 2. intros Hctx Hof Hsubst. case Hof (keep).
+- HofM HofN => HsubstM HsubstN : apply subst_app to Hctx Hsubst.
+  HredM : apply IH to Hctx HofM HsubstM.
+  HredN : apply IH to Hctx HofN HsubstN.
+  HofMR HredAll : case HredM.
+  apply HredAll to HredN.
+  search.
+- HtyA HofR => Hty : apply ty_ignores_ctx to Hctx HtyA.
+  !MR HsubstAbs : apply subst_abs to Hctx Hsubst Hty.
+  HofAbs : apply subst_preserves_ty to Hctx Hsubst Hof.
+  apply abs_step_reduce to HofAbs _.
+  + intros HredV.
+    apply ty_ignores_ctx to Hctx HtyA.
+    HsubstExt : apply HsubstAbs to HredV.
+    apply IH to _ HofR HsubstExt.
+    search.
+  + search.
+- HtyA => HsubstC : apply subst_const to Hsubst.
+  Hty : apply ty_ignores_ctx to Hctx HtyA.
+  apply reduce_const to Hty.
+  search.
+- HofExt Hmem => Hname : apply ctx_member to Hctx Hmem.
+  case Hname.
+  case HofExt.
+  apply subst_var to Hctx Hmem Hsubst.
+  search.
+
+Theorem strong_norm : forall M A, {of M A} -> sn M.
+intros Hof.
+Hred : apply strong_norm_ext to _ Hof _.
+Hty : apply of_ty to Hof.
+apply reduce_sn to Hty Hred.
+search.

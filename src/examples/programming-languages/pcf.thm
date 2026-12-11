@@ -1,0 +1,167 @@
+%% Properties of PCF
+
+Specification "pcf".
+
+%% Subject reduction
+
+Theorem subject_reduction : forall E V T,
+  {eval E V} -> {of E T} -> {of V T}.
+IH : induction on 1. intros Heval Hof.
+case Heval.
+- search.
+- search.
+- search.
+- HevalM =>
+  HofM : case Hof.
+  apply IH to *HevalM *HofM. search.
+- case Hof. search.
+- HevalM =>
+  HofM : case Hof.
+  HofSucc : apply IH to *HevalM *HofM.
+  HofV : case HofSucc.
+  search.
+- case Hof. search.
+- case Hof. search.
+- HevalM HevalN1 =>
+  HofM HofN1 HofN2 : case Hof.
+  apply IH to *HevalN1 *HofN1. search.
+- HevalM HevalN2 =>
+  HofM HofN1 HofN2 : case Hof.
+  apply IH to *HevalN2 *HofN2. search.
+- search.
+% P = app M N
+- !N HevalAbs HevalApp =>
+  HofM HofN : case Hof.
+  HofAbs : apply IH to *HevalAbs *HofM.
+  HofR : case HofAbs.
+  HofRInst : inst *HofR with n1 = N.
+  HofApp : cut *HofRInst with *HofN.
+  apply IH to *HevalApp *HofApp. search.
+% P = rec T1 R
+- !R HevalRec =>
+  HofR : case Hof (keep).
+  HofRInst : inst *HofR with n1 = rec T R.
+  HofUnfold : cut *HofRInst with *Hof.
+  apply IH to *HevalRec *HofUnfold. search.
+
+
+%% Type uniqueness
+
+Theorem member_prune : forall (L:olist) E, nabla (x:tm),
+  member (E x) L -> exists F, E = x\F.
+IH : induction on 1. intros Hmem. case Hmem.
+- search.
+- HmemTail => apply IH to *HmemTail. search.
+
+Define ctx : olist -> prop by
+  ctx nil ;
+  nabla x, ctx (of x A :: L) := ctx L.
+
+Define name : tm -> prop by
+  nabla x, name x.
+
+Theorem ctx_member : forall E L,
+  ctx L -> member E L -> exists X A, E = of X A /\ name X.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- HctxTail => case Hmem.
+  + search.
+  + HmemTail => apply IH to *HctxTail *HmemTail. search.
+
+Theorem ctx_uniq : forall L E T1 T2,
+  ctx L -> member (of E T1) L -> member (of E T2) L -> T1 = T2.
+IH : induction on 1. intros Hctx HmemT1 HmemT2. case Hctx.
+- case HmemT1.
+- HctxTail => case HmemT1.
+  + case HmemT2.
+    * search.
+    * HmemT2Tail => apply member_prune to *HmemT2Tail.
+  + HmemT1Tail => case HmemT2.
+    * apply member_prune to *HmemT1Tail.
+    * HmemT2Tail =>
+      apply IH to *HctxTail *HmemT1Tail *HmemT2Tail. search.
+
+% Some basic automation with regards to ctx_member would be great here
+
+Theorem type_uniq : forall L E T1 T2,
+  ctx L -> {L |- of E T1} -> {L |- of E T2} -> T1 = T2.
+IH : induction on 2. intros Hctx Hof1 Hof2. case Hof1.
+% E = zero
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = tt
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = ff
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = succ M
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = pred M
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = is_zero M
+- case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = if M N1 N2
+- _ HofN1 => case Hof2.
+  + _ HofN12 =>
+    apply IH to *Hctx *HofN1 *HofN12. search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = abs T R
+- HofR => case Hof2.
+  + HofR2 => apply IH to _ *HofR *HofR2. search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = app M N
+- HofM HofN => case Hof2.
+  + HofM2 => apply IH to *Hctx *HofM *HofM2. search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E = rec T1 R
+- HofR => case Hof2.
+  + search.
+  + HofLookup Hmem =>
+    Hname : apply ctx_member to *Hctx *Hmem.
+    case HofLookup. case Hname.
+% E is variable
+- HofLookup1 Hmem1 =>
+  Hname1 : apply ctx_member to Hctx Hmem1.
+  case HofLookup1. case Hname1.
+  HofLookup2 Hmem2 : case Hof2.
+  Hname2 : apply ctx_member to Hctx Hmem2.
+  case HofLookup2.
+  apply ctx_uniq to *Hctx *Hmem1 *Hmem2. search.
+
+Set search_depth 30.
+Query
+  Add = (rec (arr num (arr num num))
+              (add\ abs num x\ abs num y\
+                      if (is_zero x) y (succ (app (app Add (pred x)) y))))
+    /\
+  Two = succ (succ zero) /\
+  Three = succ (succ (succ zero)) /\
+  {eval (app (app Add Two) Three) V}.

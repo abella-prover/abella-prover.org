@@ -1,0 +1,249 @@
+Kind name,action,proc type.
+
+Import "ccs_core".
+Import "ccs_ctx".
+
+%%% Define some actions
+Type a,b,c,d name.
+
+Theorem bisim_par_null : forall P, bisim_up_to refl_t (par P null) P.
+CH : coinduction. intros. unfold.
+- intros HonePar.
+  case HonePar.
+  + !Pnext =>
+    witness Pnext. split.
+    * search.
+    * witness par Pnext null. witness Pnext. split.
+      -- search.
+      -- backchain *CH.
+  + HoneNull =>
+    case HoneNull.
+  + _ HoneNull =>
+    case HoneNull.
+  + _ HoneNull =>
+    case HoneNull.
+- intros !_ !Qnext.
+  witness par Qnext null. split.
+  + search.
+  + witness par Qnext null. witness Qnext. split.
+    * search.
+    * backchain *CH.
+
+Theorem bisim_par_comm : forall P Q, bisim_up_to refl_t (par P Q) (par Q P).
+CH : coinduction. intros. unfold.
+- intros HonePar.
+  case HonePar.
+  + !Pnext =>
+    witness (par Q Pnext). split.
+    * search.
+    * witness (par Pnext Q). witness (par Q Pnext). split.
+      -- search.
+      -- backchain *CH.
+  + !Qnext =>
+    witness (par Qnext P). split.
+    * search.
+    * witness (par P Qnext). witness (par Qnext P). split.
+      -- search.
+      -- backchain *CH.
+  + !_ !Qnext !Pnext =>
+    witness (par Qnext Pnext). split.
+    * search.
+    * witness (par Pnext Qnext). witness (par Qnext Pnext). split.
+      -- search.
+      -- backchain *CH.
+  + !_ !Qnext !Pnext =>
+    witness (par Qnext Pnext). split.
+    * search.
+    * witness (par Pnext Qnext). witness (par Qnext Pnext). split.
+      -- search.
+      -- backchain *CH.
+- intros HonePar.
+  case HonePar.
+  + !Qnext =>
+    witness (par P Qnext). split.
+    * search.
+    * witness (par P Qnext). witness (par Qnext P). split.
+      -- search.
+      -- backchain *CH.
+  + !Pnext =>
+    witness (par Pnext Q). split.
+    * search.
+    * witness (par Pnext Q). witness (par Q Pnext). split.
+      -- search.
+      -- backchain *CH.
+  + !_ !Pnext !Qnext =>
+    witness (par Pnext Qnext). split.
+    * search.
+    * witness (par Pnext Qnext). witness (par Qnext Pnext). split.
+      -- search.
+      -- backchain *CH.
+  + !_ !Pnext !Qnext =>
+    witness (par Pnext Qnext). split.
+    * search.
+    * witness (par Pnext Qnext). witness (par Qnext Pnext). split.
+      -- search.
+      -- backchain *CH.
+
+Theorem bisim_par_assoc : forall P Q R,
+  bisim_up_to refl_t (par (par P Q) R) (par P (par Q R)).
+CH : coinduction. intros. unfold.
+- intros HonePar.
+  case HonePar.
+  + HoneMid =>
+    case HoneMid.
+    * !Pnext =>
+      witness par Pnext (par Q R). split.
+      -- search.
+      -- witness par (par Pnext Q) R.
+        witness par Pnext (par Q R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Qnext =>
+      witness par P (par Qnext R). split.
+      -- search.
+      -- witness par (par P Qnext) R.
+        witness par P (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !_ !Qnext !Pnext =>
+      witness par Pnext (par Qnext R). split.
+      -- search.
+      -- witness par (par Pnext Qnext) R.
+        witness par Pnext (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !_ !Qnext !Pnext =>
+      witness par Pnext (par Qnext R). split.
+      -- search.
+      -- witness par (par Pnext Qnext) R.
+        witness par Pnext (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+  + !Rnext =>
+    witness par P (par Q Rnext). split.
+    * search.
+    * witness par (par P Q) Rnext.
+      witness par P (par Q Rnext). split.
+      -- search.
+      -- backchain *CH.
+  + !_ !Rnext HoneMid =>
+    case HoneMid.
+    * !Pnext =>
+      witness par Pnext (par Q Rnext). split.
+      -- search.
+      -- witness par (par Pnext Q) Rnext.
+        witness par Pnext (par Q Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Qnext =>
+      witness par P (par Qnext Rnext). split.
+      -- search.
+      -- witness par (par P Qnext) Rnext.
+        witness par P (par Qnext Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+  + !_ !Rnext HoneMid =>
+    case HoneMid.
+    * !Pnext =>
+      witness par Pnext (par Q Rnext). split.
+      -- search.
+      -- witness par (par Pnext Q) Rnext.
+        witness par Pnext (par Q Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Qnext =>
+      witness par P (par Qnext Rnext). split.
+      -- search.
+      -- witness par (par P Qnext) Rnext.
+        witness par P (par Qnext Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+- intros HonePar.
+  case HonePar.
+  + !Pnext =>
+    witness par (par Pnext Q) R. split.
+    * search.
+    * witness par (par Pnext Q) R.
+      witness par Pnext (par Q R). split.
+      -- search.
+      -- backchain *CH.
+  + HoneMid =>
+    case HoneMid.
+    * !Qnext =>
+      witness par (par P Qnext) R. split.
+      -- search.
+      -- witness par (par P Qnext) R.
+        witness par P (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Rnext =>
+      witness par (par P Q) Rnext. split.
+      -- search.
+      -- witness par (par P Q) Rnext.
+        witness par P (par Q Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+    * !_ !Rnext !Qnext =>
+      witness par (par P Qnext) Rnext. split.
+      -- search.
+      -- witness par (par P Qnext) Rnext.
+        witness par P (par Qnext Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+    * !_ !Rnext !Qnext =>
+      witness par (par P Qnext) Rnext. split.
+      -- search.
+      -- witness par (par P Qnext) Rnext.
+        witness par P (par Qnext Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+  + !_ !_ !Pnext _ HoneMid =>
+    case HoneMid.
+    * !Qnext =>
+      witness par (par Pnext Qnext) R. split.
+      -- search.
+      -- witness par (par Pnext Qnext) R.
+        witness par Pnext (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Rnext =>
+      witness par (par Pnext Q) Rnext. split.
+      -- search.
+      -- witness par (par Pnext Q) Rnext.
+        witness par Pnext (par Q Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+  + !_ !_ !Pnext _ HoneMid =>
+    case HoneMid.
+    * !Qnext =>
+      witness par (par Pnext Qnext) R. split.
+      -- search.
+      -- witness par (par Pnext Qnext) R.
+        witness par Pnext (par Qnext R). split.
+        ++ search.
+        ++ backchain *CH.
+    * !Rnext =>
+      witness par (par Pnext Q) Rnext. split.
+      -- search.
+      -- witness par (par Pnext Q) Rnext.
+        witness par Pnext (par Q Rnext). split.
+        ++ search.
+        ++ backchain *CH.
+
+Theorem bisim_par_assoc_left : forall P Q R,
+  bisim_up_to refl_t (par (par P Q) R) (par (par P R) Q).
+intros.
+HbisimRefl : apply bisim_reflexive_ with P = par (par P Q) R.
+HbisimAssoc : apply bisim_par_assoc with P = P, Q = Q, R = R.
+HbisimComm : apply bisim_par_comm with P = P, Q = par Q R.
+HbisimAssocQR : apply bisim_par_assoc with P = Q, Q = R, R = P.
+HbisimCommQR : apply bisim_par_comm with P = Q, Q = par R P.
+HbisimCommRP : assert bisim_up_to refl_t (par R P) (par P R).
+- backchain bisim_par_comm.
+- HbisimSubst : apply bisim_par_subst_1 to *HbisimCommRP with R = Q.
+  Acc : apply bisim_transitive_ to *HbisimRefl *HbisimAssoc.
+  Acc : apply bisim_transitive_ to *Acc *HbisimComm.
+  Acc1 : apply bisim_transitive_ to *Acc *HbisimAssocQR.
+  Acc2 : apply bisim_transitive_ to *Acc1 *HbisimCommQR.
+  Acc3 : apply bisim_transitive_ to *Acc2 *HbisimSubst.
+  search.

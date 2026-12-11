@@ -1,0 +1,348 @@
+%% Cut admissibility for sequent calculus
+%%
+%% An object level sequent A_1, ..., A_n |- C is encoded as
+%% {hyp A_1, ..., hyp A_n |- conc C}. We use the ctx meta-level
+%% predicate to describe the structure of contexts for the conc
+%% predicate. In this case, the important point is that the context
+%% contains only hypotheses (hyp A) and not conclusions (conc A).
+%%
+%% This is based on a similar development for Twelf
+
+Specification "cut".
+
+Define ctx : olist -> prop by
+  ctx nil ;
+  ctx (hyp A :: L) := ctx L.
+
+Theorem ctx_lemma :
+  forall E L, ctx L -> member E L -> exists A, E = hyp A.
+IH : induction on 1.
+intros Hctx Hmem. case Hctx.
+- case Hmem.
+- HctxSub =>
+  case Hmem.
+  + search.
+  + HmemSub =>
+    apply IH to HctxSub HmemSub.
+    search.
+
+Theorem bot_inv : forall L C,
+  ctx L -> {L |- conc bot} -> {L |- conc C}.
+IH : induction on 2.
+intros Hctx Hseq. case Hseq.
+- search.
+- search.
+- _ HseqAnd =>
+  apply IH to _ HseqAnd with C = C.
+  search.
+- _ HseqOr1 HseqOr2 =>
+  apply IH to _ HseqOr1 with C = C.
+  apply IH to _ HseqOr2 with C = C.
+  search.
+- _ _ HseqImp =>
+  apply IH to _ HseqImp with C = C.
+  search.
+- _ HseqAll =>
+  apply IH to _ HseqAll with C = C.
+  search.
+- _ HseqEx =>
+  apply IH to _ HseqEx with C = C.
+  search.
+- HseqMem HmemF =>
+  apply ctx_lemma to Hctx HmemF.
+  case HseqMem.
+
+Theorem and_left_inv : forall L C1 C2,
+  ctx L -> {L |- conc (and C1 C2)} -> {L |- conc C1}.
+IH : induction on 2.
+intros Hctx Hseq. case Hseq.
+- search.
+- search.
+- search.
+- _ HseqAnd =>
+  apply IH to _ HseqAnd.
+  search.
+- _ HseqOr1 HseqOr2 =>
+  apply IH to _ HseqOr1.
+  apply IH to _ HseqOr2.
+  search.
+- _ _ HseqImp =>
+  apply IH to _ HseqImp.
+  search.
+- _ HseqAll =>
+  apply IH to _ HseqAll.
+  search.
+- _ HseqEx =>
+  apply IH to _ HseqEx.
+  search.
+- HseqMem HmemF =>
+  apply ctx_lemma to Hctx HmemF.
+  case HseqMem.
+
+Theorem and_right_inv : forall L C1 C2,
+  ctx L -> {L |- conc (and C1 C2)} -> {L |- conc C2}.
+IH : induction on 2.
+intros Hctx Hseq. case Hseq.
+- search.
+- search.
+- search.
+- _ HseqAnd =>
+  apply IH to _ HseqAnd.
+  search.
+- _ HseqOr1 HseqOr2 =>
+  apply IH to _ HseqOr1.
+  apply IH to _ HseqOr2.
+  search.
+- _ _ HseqImp =>
+  apply IH to _ HseqImp.
+  search.
+- _ HseqAll =>
+  apply IH to _ HseqAll.
+  search.
+- _ HseqEx =>
+  apply IH to _ HseqEx.
+  search.
+- HseqMem HmemF =>
+  apply ctx_lemma to Hctx HmemF.
+  case HseqMem.
+
+Theorem imp_inv : forall L C1 C2,
+  ctx L -> {L |- conc (imp C1 C2)} -> {L, hyp C1 |- conc C2}.
+IH : induction on 2.
+intros Hctx Hseq. case Hseq.
+- search.
+- search.
+- _ HseqAnd =>
+  apply IH to _ HseqAnd.
+  search.
+- _ HseqOr1 HseqOr2 =>
+  apply IH to _ HseqOr1.
+  apply IH to _ HseqOr2.
+  search.
+- search.
+- _ _ HseqImpL =>
+  apply IH to _ HseqImpL.
+  search.
+- _ HseqAll =>
+  apply IH to _ HseqAll.
+  search.
+- _ HseqEx =>
+  apply IH to _ HseqEx.
+  search.
+- HseqMem HmemF =>
+  apply ctx_lemma to Hctx HmemF.
+  case HseqMem.
+
+Theorem all_inv : forall L C,
+  ctx L -> {L |- conc (all C)} -> nabla x, {L |- conc (C x)}.
+IH : induction on 2.
+intros Hctx Hseq. case Hseq.
+- search.
+- search.
+- _ HseqAnd =>
+  apply IH to _ HseqAnd.
+  search.
+- _ HseqOr1 HseqOr2 =>
+  apply IH to _ HseqOr1.
+  apply IH to _ HseqOr2.
+  search.
+- _ _ HseqImp =>
+  apply IH to _ HseqImp.
+  search.
+- search.
+- _ HseqAllL =>
+  apply IH to _ HseqAllL.
+  search.
+- _ HseqEx =>
+  apply IH to _ HseqEx.
+  search.
+- HseqMem HmemF =>
+  apply ctx_lemma to Hctx HmemF.
+  case HseqMem.
+
+Theorem cut_admissibility : forall L K C,
+  {form K} -> ctx L ->
+    {L |- conc K} -> {L, hyp K |- conc C} -> {L |- conc C}.
+IHform : induction on 1.
+IHheight : induction on 4.
+intros HformK Hctx HseqK HseqCut. case HseqCut.
+- HhypC =>
+  Hfocus HmemHK : case HhypC.
+  case HmemHK.
+  + case Hfocus.
+    search.
+  + HmemL =>
+    apply ctx_lemma to Hctx HmemL.
+    case Hfocus.
+    search.
+- search.
+- HhypBot =>
+  HfocusBot HmemHKBot : case HhypBot.
+  case HmemHKBot.
+  + case HfocusBot.
+    apply bot_inv to Hctx HseqK with C = C.
+    search.
+  + HmemLBot =>
+    apply ctx_lemma to Hctx HmemLBot.
+    case HfocusBot.
+    search.
+- HseqAnd1 HseqAnd2 =>
+  apply IHheight to HformK _ HseqK HseqAnd1.
+  apply IHheight to HformK _ HseqK HseqAnd2.
+  search.
+- HhypAnd HseqAndL =>
+  HseqCutAB : apply IHheight to HformK _ HseqK HseqAndL.
+  HfocusAnd HmemAnd : case HhypAnd.
+  case HmemAnd.
+  + case HfocusAnd.
+    HseqAAnd : apply and_left_inv to _ HseqK.
+    HseqBAnd : apply and_right_inv to _ HseqK.
+    HformA HformB : case HformK.
+    HseqCutB : apply IHform to HformA _ HseqAAnd HseqCutAB.
+    apply IHform to HformB _ HseqBAnd HseqCutB.
+    search.
+  + HmemLAnd =>
+    apply ctx_lemma to Hctx HmemLAnd.
+    case HfocusAnd.
+    search.
+- HseqOr1 =>
+  apply IHheight to HformK Hctx HseqK HseqOr1.
+  search.
+- HseqOr2 =>
+  apply IHheight to HformK Hctx HseqK HseqOr2.
+  search.
+- !B !A HhypOr HseqOrA HseqOrB =>
+  HseqCutAOr : apply IHheight to HformK _ HseqK HseqOrA.
+  HseqCutBOr2 : apply IHheight to HformK _ HseqK HseqOrB.
+  HfocusOr HmemOr : case HhypOr.
+  case HmemOr.
+  + case HfocusOr.
+    HinvOr : assert forall L1 D, ctx L1 ->
+      {L1 |- conc (or A B)} -> {L1, hyp A |- conc D} ->
+      {L1, hyp B |- conc D} -> {L1 |- conc D}.
+    -- IHor : induction on 2.
+      intros HctxOr HseqOr HseqAOr HseqBOr. case HseqOr.
+      * search.
+      * search.
+      * _ HseqAndOr =>
+        apply IHor to _ HseqAndOr HseqAOr HseqBOr.
+        search.
+      * HseqAOr1 =>
+        HformA : case HformK.
+        apply IHform to HformA _ HseqAOr1 HseqAOr.
+        search.
+      * HseqBOr1 =>
+        _ HformB2 : case HformK.
+        apply IHform to HformB2 _ HseqBOr1 HseqBOr.
+        search.
+      * _ HseqOrL1 HseqOrL2 =>
+        apply IHor to _ HseqOrL1 HseqAOr HseqBOr.
+        apply IHor to _ HseqOrL2 HseqAOr HseqBOr.
+        search.
+      * _ _ HseqImpOr =>
+        apply IHor to _ HseqImpOr HseqAOr HseqBOr.
+        search.
+      * _ HseqAllOr =>
+        apply IHor to _ HseqAllOr HseqAOr HseqBOr.
+        search.
+      * _ HseqExOr =>
+        apply IHor to _ HseqExOr HseqAOr HseqBOr.
+        search.
+      * HseqMemOr HmemOr1 =>
+        apply ctx_lemma to HctxOr HmemOr1.
+        case HseqMemOr.
+    -- apply HinvOr to Hctx HseqK HseqCutAOr HseqCutBOr2.
+      search.
+  + HmemLOr =>
+    apply ctx_lemma to Hctx HmemLOr.
+    case HfocusOr.
+    search.
+- HseqImpR =>
+  apply IHheight to HformK _ HseqK HseqImpR.
+  search.
+- HhypImp HseqImpA HseqImpB =>
+  HseqCutImpA : apply IHheight to HformK _ HseqK HseqImpA.
+  HseqCutImpB : apply IHheight to HformK _ HseqK HseqImpB.
+  HfocusImp HmemImp : case HhypImp.
+  case HmemImp.
+  + case HfocusImp.
+    HseqAImp : apply imp_inv to _ HseqK.
+    HformImpA HformImpB : case HformK.
+    HseqCutMid : apply IHform to HformImpA _ HseqCutImpA HseqAImp.
+    apply IHform to HformImpB _ HseqCutMid HseqCutImpB.
+    search.
+  + HmemLImp =>
+    apply ctx_lemma to Hctx HmemLImp.
+    case HfocusImp.
+    search.
+- HseqAllR =>
+  apply IHheight to HformK _ HseqK HseqAllR.
+  search.
+- !T HhypAll HseqAllL =>
+  HseqCutAllL : apply IHheight to HformK _ HseqK HseqAllL.
+  HfocusAll HmemAll : case HhypAll.
+  case HmemAll.
+  + case HfocusAll.
+    HseqAAll : apply all_inv to _ HseqK.
+    HformAll : case HformK.
+    HinstAll : inst HseqAAll with n1 = T.
+    HinstAll2 : inst HformAll with n1 = T.
+    apply IHform to HinstAll2 _ HinstAll HseqCutAllL.
+    search.
+  + HmemLAll =>
+    apply ctx_lemma to Hctx HmemLAll.
+    case HfocusAll.
+    search.
+- HseqExR =>
+  apply IHheight to HformK Hctx HseqK HseqExR.
+  search.
+- !A HhypEx HseqExL =>
+  HseqCutExA : apply IHheight to HformK _ HseqK HseqExL.
+  HfocusEx HmemEx : case HhypEx.
+  case HmemEx.
+  + case HfocusEx.
+    HinvEx : assert forall L1 D, nabla x, ctx L1 ->
+      {L1 |- conc (ex A)} -> {L1, hyp (A x) |- conc D} ->
+      {L1 |- conc D}.
+    -- IHex : induction on 2.
+      intros HctxEx HseqEx HseqAEx. case HseqEx.
+      * search.
+      * search.
+      * _ HseqAndEx =>
+        apply IHex to _ HseqAndEx HseqAEx.
+        search.
+      * _ HseqOr1Ex HseqOr2Ex =>
+        apply IHex to _ HseqOr1Ex HseqAEx.
+        apply IHex to _ HseqOr2Ex HseqAEx.
+        search.
+      * _ _ HseqImpEx =>
+        apply IHex to _ HseqImpEx HseqAEx.
+        search.
+      * _ HseqAllEx =>
+        apply IHex to _ HseqAllEx HseqAEx.
+        search.
+      * !T HseqExR =>
+        HformAEx : case HformK.
+        HinstEx1 : inst HformAEx with n1 = T.
+        HinstEx2 : inst HseqAEx with n1 = T.
+        apply IHform to HinstEx1 _ HseqExR HinstEx2.
+        search.
+      * _ HseqExEx =>
+        assert {L1, hyp (A n2) |- conc D}.
+        apply IHex to _ HseqExEx _.
+        search.
+      * HseqMemEx HmemEx1 =>
+        apply ctx_lemma to HctxEx HmemEx1.
+        case HseqMemEx.
+    -- apply HinvEx to Hctx HseqK HseqCutExA.
+      search.
+  + HmemLEx =>
+    apply ctx_lemma to Hctx HmemLEx.
+    case HfocusEx.
+    search.
+- HseqMem HmemF =>
+  case HmemF.
+  + case HseqMem.
+  + HmemF =>
+    apply ctx_lemma to Hctx HmemF.
+    case HseqMem.

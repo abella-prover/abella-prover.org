@@ -1,7 +1,7 @@
 ---
 layout: page.njk
 title: Install Abella
-lead: Current release v2.1.0 (December 11, 2026). Install via OPAM or try Abella online.
+lead: Current release v2.1.0 (December 11, 2026)
 ---
 
 ## Install via OPAM
@@ -30,10 +30,9 @@ Abella is actively developed on [GitHub](https://github.com/abella-prover/abella
   ```
 - Or download a snapshot archive directly as a [tarball](https://github.com/abella-prover/abella/archive/master.tar.gz) or [zip](https://github.com/abella-prover/abella/archive/master.zip).
 
-## Release Notes & Migration
+## Release Notes
 
 - **Changelog**: Significant changes between versions are recorded in the [changelog](https://old.abella-prover.org/changelog.html) and on [GitHub Releases](https://github.com/abella-prover/abella/releases).
-- **Upgrading old scripts**: Instructions for adapting pre-2.0.x proof scripts to 2.0.x+ are available in the [migration guide](https://old.abella-prover.org/updating_scripts.html).
 - **Prior releases**: Older tarballs and archives remain accessible on the [prior releases page](https://old.abella-prover.org/oldversions.html) (not actively supported).
 
 ## Next Steps

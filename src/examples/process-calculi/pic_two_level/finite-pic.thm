@@ -1,0 +1,136 @@
+%% Simulation and bisimulation for the pi-calculus
+%%
+%% Given that the meta-logic of Abella is intuitionistic, the
+%% specification of bisimulation here corresponds to open bisimulation.
+%%
+%% Here we prove here that simulation is preorder and bisimulation is an
+%% equivalence relation.
+
+Specification "finite-pic".
+
+% Simulation defined
+
+CoDefine sim : proc -> proc -> prop by
+  sim P Q :=
+    (forall A P1, {one P A P1} -> exists Q1, {one Q A Q1} /\ sim P1 Q1) /\
+    (forall X M, {oneb P (dn X) M} -> exists N, {oneb Q (dn X) N} /\
+                                                forall W, sim (M W) (N W)) /\
+    (forall X M, {oneb P (up X) M} -> exists N, {oneb Q (up X) N} /\
+                                                nabla w, sim (M w) (N w)).
+
+% Simulation is a preorder
+
+Theorem sim_refl : forall P, sim P P.
+CH : coinduction. intros. unfold.
+- intros Hone. apply *CH with P = P1. search.
+- intros HonebDn. exists M. split.
+  + search.
+  + intros. apply *CH with P = M W. search.
+- intros HonebUp. exists M. split.
+  + search.
+  + intros. apply *CH with P = M n1. search.
+
+Theorem sim_trans : forall P Q R, sim P Q -> sim Q R -> sim P R.
+CH : coinduction. intros HsimPQ HsimQR.
+HsimPToQ HsimPToQbDn HsimPToQbUp : case HsimPQ.
+HsimQToR HsimQToRbDn HsimQToRbUp : case HsimQR. unfold.
+- intros HstepP.
+  HstepQ HsimP1Q2 : apply HsimPToQ to HstepP.
+  HstepR HsimQ2Q1 : apply HsimQToR to HstepQ.
+  apply *CH to *HsimP1Q2 *HsimQ2Q1. search.
+- intros HonebP.
+  HonebQ HsimMN : apply HsimPToQbDn to HonebP.
+  !N1 HonebR HsimNN1 : apply HsimQToRbDn to HonebQ.
+  exists N1. split.
+  + search.
+  + intros. HsimMWNW : apply HsimMN with W = W.
+    HsimNWN1W : apply HsimNN1 with W = W.
+    apply *CH to *HsimMWNW *HsimNWN1W. search.
+- intros HonebP.
+  HonebQ HsimMn1Nn1 : apply HsimPToQbUp to HonebP.
+  HonebR HsimNn1N1n1 : apply HsimQToRbUp to HonebQ.
+  apply *CH to *HsimMn1Nn1 *HsimNn1N1n1. search.
+
+% Bisimulation defined
+
+CoDefine bisim : proc -> proc -> prop by
+  bisim P Q :=
+    (forall A P1, {one P A P1} -> exists Q1, {one Q A Q1} /\ bisim P1 Q1) /\
+    (forall X M, {oneb P (dn X) M} -> exists N, {oneb Q (dn X) N} /\
+                                                forall W, bisim (M W) (N W)) /\
+    (forall X M, {oneb P (up X) M} -> exists N, {oneb Q (up X) N} /\
+                                                nabla w, bisim (M w) (N w)) /\
+    (forall A Q1, {one Q A Q1} -> exists P1, {one P A P1} /\ bisim Q1 P1) /\
+    (forall X N, {oneb Q (dn X) N} -> exists M, {oneb P (dn X) M} /\
+                                                forall W, bisim (N W) (M W)) /\
+    (forall X N, {oneb Q (up X) N} -> exists M, {oneb P (up X) M} /\
+                                                nabla w, bisim (N w) (M w)).
+
+% Bisimulation is an equivalence
+
+Theorem bisim_refl : forall P, bisim P P.
+CH : coinduction. intros. unfold.
+- intros Hone. apply *CH with P = P1. search.
+- intros HonebDn. exists M. split.
+  + search.
+  + intros. apply *CH with P = M W. search.
+- intros HonebUp. exists M. split.
+  + search.
+  + intros. apply *CH with P = M n1. search.
+- intros Hone. apply *CH with P = Q1. search.
+- intros HonebDn. exists N. split.
+  + search.
+  + intros. apply *CH with P = N W. search.
+- intros HonebUp. exists N. split.
+  + search.
+  + intros. apply *CH with P = N n1. search.
+
+Theorem bisim_sym : forall P Q, bisim P Q -> bisim Q P.
+intros HbisimPQ.
+HbisimPToQ HbisimPToQbDn HbisimPToQbUp
+  HbisimQToP HbisimQToPbDn HbisimQToPbUp : case HbisimPQ. unfold.
+- intros HstepQ. apply *HbisimQToP to *HstepQ. search.
+- intros HonebQ. apply *HbisimQToPbDn to *HonebQ. search.
+- intros HonebQ. apply *HbisimQToPbUp to *HonebQ. search.
+- intros HstepP. apply *HbisimPToQ to *HstepP. search.
+- intros HonebP. apply *HbisimPToQbDn to *HonebP. search.
+- intros HonebP. apply *HbisimPToQbUp to *HonebP. search.
+
+Theorem bisim_trans : forall P Q R, bisim P Q -> bisim Q R -> bisim P R.
+CH : coinduction. intros HbisimPQ HbisimQR.
+HbisimPToQ HbisimPToQbDn HbisimPToQbUp
+  HbisimQToP HbisimQToPbDn HbisimQToPbUp : case HbisimPQ.
+HbisimQToR HbisimQToRbDn HbisimQToRbUp
+  HbisimRToQ HbisimRToQbDn HbisimRToQbUp : case HbisimQR. unfold.
+- intros HstepP.
+  HstepQ HbisimP1Q2 : apply HbisimPToQ to HstepP.
+  HstepR HbisimQ2Q1 : apply HbisimQToR to HstepQ.
+  apply *CH to *HbisimP1Q2 *HbisimQ2Q1. search.
+- intros HonebP.
+  HonebQ HbisimMN : apply HbisimPToQbDn to HonebP.
+  !N1 HonebR HbisimNN1 : apply HbisimQToRbDn to HonebQ.
+  exists N1. split.
+  + search.
+  + intros. HbisimMWNW : apply HbisimMN with W = W.
+    HbisimNWN1W : apply HbisimNN1 with W = W.
+    apply *CH to *HbisimMWNW *HbisimNWN1W. search.
+- intros HonebP.
+  HonebQ HbisimMn1Nn1 : apply HbisimPToQbUp to HonebP.
+  HonebR HbisimNn1N1n1 : apply HbisimQToRbUp to HonebQ.
+  apply *CH to *HbisimMn1Nn1 *HbisimNn1N1n1. search.
+- intros HstepR.
+  HstepQ HbisimQ1P2 : apply HbisimRToQ to HstepR.
+  HstepP HbisimP2P1 : apply HbisimQToP to HstepQ.
+  apply *CH to *HbisimQ1P2 *HbisimP2P1. search.
+- intros HonebR.
+  HonebQ HbisimNM : apply HbisimRToQbDn to HonebR.
+  !M1 HonebP HbisimMM1 : apply HbisimQToPbDn to HonebQ.
+  exists M1. split.
+  + search.
+  + intros. HbisimNWMW : apply HbisimNM with W = W.
+    HbisimMWM1W : apply HbisimMM1 with W = W.
+    apply *CH to *HbisimNWMW *HbisimMWM1W. search.
+- intros HonebR.
+  HonebQ HbisimNn1Mn1 : apply HbisimRToQbUp to HonebR.
+  HonebP HbisimMn1M1n1 : apply HbisimQToPbUp to HonebQ.
+  apply *CH to *HbisimNn1Mn1 *HbisimMn1M1n1. search.

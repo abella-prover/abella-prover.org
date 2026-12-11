@@ -1,0 +1,443 @@
+Specification "pclf".
+Close ty, tm.
+
+Import "sim".
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Define howe : olist -> tm -> tm -> ty -> prop by
+; howe G X N T := member (of X T) G /\ osim G X N T
+; howe G unit N top := osim G unit N top
+; howe G zero N nat := osim G zero N nat
+; howe G (succ M) N nat :=
+    exists MM, howe G M MM nat /\
+    osim G (succ MM) N nat
+; howe G (ncase M H R) N T :=
+    exists MM, howe G M MM nat /\
+    exists HH, howe G H HH T /\
+    exists RR, (nabla x, howe (of x nat :: G) (R x) (RR x) T) /\
+    osim G (ncase MM HH RR) N T
+; howe G (lam R) N (arr S T) :=
+    exists RR, (nabla x, howe (of x S :: G) (R x) (RR x) T) /\
+    osim G (lam RR) N (arr S T)
+; howe G (fix R) N T :=
+    exists RR, (nabla x, howe (of x T :: G) (R x) (RR x) T) /\
+    osim G (fix RR) N T
+; howe G (app F M) N T :=
+    exists S FF, {ty S} /\ howe G F FF (arr S T) /\
+    exists MM, howe G M MM S /\
+    osim G (app FF MM) N T
+; howe G nill N (list T) := osim G nill N (list T)
+; howe G (cons H K) N (list T) :=
+    exists HH, howe G H HH T /\
+    exists KK, howe G K KK (list T) /\
+    osim G (cons HH KK) N (list T)
+; howe G (lcase M H R) N T :=
+    exists S MM, {ty S} /\ howe G M MM (list S) /\
+    exists HH, howe G H HH T /\
+    exists RR, (nabla h k,
+      howe (of k (list S) :: of h S :: G) (R h k) (RR h k) T) /\
+    osim G (lcase MM HH RR) N T
+.
+
+Define howesub : olist -> olist -> olist -> olist -> prop by
+; howesub G nil nil nil := ctx G
+; nabla x, howesub (G x) (cp x (M x) :: SS x)
+    (cp x (N x) :: TT x) (of x T :: D) :=
+    nabla x, howe (G x) (M x) (N x) T /\
+    howesub (G x) (SS x) (TT x) D
+.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% typing
+
+Theorem howe_ty : forall G M N T,
+  howe G M N T -> ctx G /\ {G |- of M T} /\ {G |- of N T}.
+IH : induction on 1. intros Hhowe. case Hhowe.
+- Hmem Hosim => case Hosim. search.
+- Hosim => case Hosim. search.
+- Hosim => case Hosim. search.
+- Hhowe1 Hosim => case Hosim. apply IH to *Hhowe1. search.
+- Hhowe1 Hhowe2 Hhowe3 Hosim => case Hosim.
+  apply IH to *Hhowe1. apply IH to *Hhowe2.
+  apply IH to *Hhowe3. search.
+- Hhowe1 Hosim => case Hosim. apply IH to *Hhowe1. search.
+- Hhowe1 Hosim => case Hosim. apply IH to *Hhowe1. search.
+- Hty Hhowe1 Hhowe2 Hosim => case Hosim.
+  apply IH to *Hhowe1. apply IH to *Hhowe2. search.
+- Hosim => case Hosim. search.
+- Hhowe1 Hhowe2 Hosim => case Hosim.
+  apply IH to *Hhowe1. apply IH to *Hhowe2. search.
+- Hty Hhowe1 Hhowe2 Hhowe3 Hosim => case Hosim.
+  apply IH to *Hhowe1. apply IH to *Hhowe2.
+  apply IH to *Hhowe3. search.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% reflexivity of Howe
+
+Theorem howe_refl : forall G M T, {ty T} -> ctx G ->
+  {G |- of M T} -> howe G M M T.
+IH : induction on 3. intros Hty Hctx Hof.
+apply osim_refl to Hty Hctx Hof with M = M, T = T. case Hof.
+- search.
+- Hof1 => apply IH to Hty Hctx *Hof1. search.
+- HtyS Hof1 Hof2 => apply ty_closed to Hctx *HtyS.
+  apply IH to _ _ *Hof1. apply IH to _ _ *Hof2. search.
+- Hof1 => case Hty. apply IH to _ _ *Hof1. search.
+- Hof1 => apply IH to _ _ *Hof1. search.
+- search.
+- search.
+- Hof1 Hof2 => case Hty.
+  apply IH to _ _ *Hof1. apply IH to _ _ *Hof2. search.
+- HtyS Hof1 Hof2 Hof3 => apply ty_closed to Hctx *HtyS.
+  apply IH to _ _ *Hof1. apply IH to _ _ *Hof2.
+  apply IH to _ _ *Hof3. search.
+- Hof1 Hof2 Hof3 => apply IH to _ _ *Hof1.
+  apply IH to _ _ *Hof2. apply IH to _ _ *Hof3. search.
+- Hof1 Hmem => apply ctx_mem to Hctx Hmem. case Hof1. search.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% weakening
+
+Theorem howe_weak : forall GG G M N T,
+  howe G M N T ->
+  ctx GG -> (forall E, member E G -> member E GG) ->
+  howe GG M N T.
+IH : induction on 1. intros Hhowe Hctx Hsub.
+case Hhowe.
+- Hmem Hosim => apply osim_weak to Hosim Hctx Hsub.
+  apply *Hsub to *Hmem. search.
+- Hosim => apply osim_weak to Hosim Hctx Hsub. search.
+- Hosim => apply osim_weak to Hosim Hctx Hsub. search.
+- Hhowe1 Hosim => apply IH to *Hhowe1 Hctx Hsub.
+  apply osim_weak to *Hosim Hctx Hsub. search.
+- Hhowe1 Hhowe2 Hhowe3 Hosim => apply IH to *Hhowe1 Hctx Hsub.
+  apply IH to *Hhowe2 Hctx Hsub.
+  apply IH to *Hhowe3 _ _ with GG = of n1 nat :: GG.
+    intros Hmem. case Hmem. search.
+    Hmem1 => apply Hsub to *Hmem1. search.
+  apply osim_weak to *Hosim Hctx Hsub. search.
+- !_ !_ !S Hhowe1 Hosim => apply IH to *Hhowe1 _ _
+    with GG = of n1 S :: GG.
+    intros Hmem. case Hmem. search.
+    Hmem1 => apply Hsub to *Hmem1. search.
+  apply osim_weak to Hosim Hctx Hsub. search.
+- Hhowe1 Hosim => apply IH to *Hhowe1 _ _
+    with GG = of n1 T :: GG.
+    intros Hmem. case Hmem. search.
+    Hmem1 => apply Hsub to *Hmem1. search.
+  apply osim_weak to Hosim Hctx Hsub. search.
+- Hty Hhowe1 Hhowe2 Hosim => apply IH to *Hhowe1 Hctx Hsub.
+  apply IH to *Hhowe2 Hctx Hsub.
+  apply osim_weak to *Hosim Hctx Hsub. search.
+- Hosim => apply osim_weak to *Hosim Hctx Hsub. search.
+- Hhowe1 Hhowe2 Hosim => apply IH to *Hhowe1 Hctx Hsub.
+  apply IH to *Hhowe2 Hctx Hsub.
+  apply osim_weak to *Hosim Hctx Hsub. search.
+- !S Hty Hhowe1 Hhowe2 Hhowe3 Hosim =>
+  apply IH to *Hhowe1 Hctx Hsub.
+  apply IH to *Hhowe2 Hctx Hsub.
+  apply IH to *Hhowe3 _ _
+    with GG = of n2 (list S) :: of n1 S :: GG.
+    intros Hmem. case Hmem. search.
+    Hmem1 => case Hmem1. search.
+    Hmem2 => apply Hsub to *Hmem2. search.
+  apply osim_weak to *Hosim Hctx Hsub. search.
+
+Theorem howesub_weak : forall GG G SS TT D T,
+  {ty T} ->
+  ofsub G SS D -> ofsub G TT D ->
+  howesub G SS TT D ->
+  ctx GG -> (forall E, member E G -> member E GG) ->
+  howesub GG SS TT D.
+IH : induction on 4. intros Hty HofsubSS HofsubTT Hhowesub Hctx Hsub.
+case Hhowesub.
+- search.
+- Hhowe Hhowesub => HofM HofsubSS1 : case HofsubSS.
+  HofN HofsubTT1 : case HofsubTT.
+  apply IH to _ *HofsubSS1 *HofsubTT1 *Hhowesub Hctx Hsub.
+  apply howe_weak to *Hhowe Hctx Hsub. search.
+
+Theorem howesub_frame : forall G SS TT D T, nabla x,
+  {ty T} ->
+  ofsub G SS D -> ofsub G TT D ->
+  howesub G SS TT D ->
+  howesub (of x T :: G) (cp x x :: SS) (cp x x :: TT) (of x T :: D).
+intros Hty HofsubSS HofsubTT Hhowesub. unfold. intros. split.
+- backchain howe_refl. apply ofsub_ctx to HofsubSS. search.
+- backchain howesub_weak. apply ofsub_ctx to HofsubSS. search.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% semi-transitivity of Howe
+
+Theorem howe_semi_trans : forall G M N K T,
+  howe G M N T -> osim G N K T -> howe G M K T.
+intros Hhowe Hosim. case Hhowe.
+- Hmem Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hhowe1 Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hhowe1 Hhowe2 Hhowe3 Hosim1 =>
+  apply osim_trans to *Hosim1 Hosim. search.
+- Hhowe1 Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hhowe1 Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hty Hhowe1 Hhowe2 Hosim1 =>
+  apply osim_trans to *Hosim1 Hosim. search.
+- Hosim1 => apply osim_trans to *Hosim1 Hosim. search.
+- Hhowe1 Hhowe2 Hosim1 =>
+  apply osim_trans to *Hosim1 Hosim. search.
+- Hty Hhowe1 Hhowe2 Hhowe3 Hosim1 =>
+  apply osim_trans to *Hosim1 Hosim. search.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% osim is included in howe
+
+Theorem osim_in_howe : forall G M N T,
+  {ty T} -> osim G M N T -> howe G M N T.
+intros Hty Hosim. Hctx HofM HofN Hall : case Hosim (keep).
+clear HofN Hall.
+apply howe_refl to Hty Hctx HofM.
+backchain howe_semi_trans.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Theorem howe_substitutive_var : forall T G SS TT D SM N TN, nabla x,
+  {ty T} ->
+  ofsub (G x) (SS x) (D x) ->
+  ofsub (G x) (TT x) (D x) ->
+  howesub (G x) (SS x) (TT x) (D x) ->
+  member (of x T) (D x) ->
+  member (cp x (SM x)) (SS x) ->
+  {TT x |- cp (N x) (TN x)} ->
+  osim (D x) x (N x) T ->
+  howe (G x) (SM x) (TN x) T.
+IH : induction on 4. intros Hty HofsubSS HofsubTT Hhowesub HmemD HmemSS
+  HcpTN Hosim.
+!SM1 HcpTM HofTM : apply subst to HofsubTT _ with M = n1, T = T.
+rename SM1 to TM.
+HosimTM : apply osim_cus to Hosim HofsubTT HcpTM HcpTN.
+case HmemD.
+- Hhowe Hhowesub1 : case Hhowesub.
+  case HmemSS.
+  HcpExt HmemCP : case HcpTM.
+  case HmemCP.
+  case HcpExt.
+  apply howe_semi_trans to Hhowe HosimTM. search.
+  HmemTT1 => HofN HofsubTT1 : case HofsubTT.
+  HmemD1 _ HofM1 : apply ofsub_mem_sub to HofsubTT1 HmemTT1.
+  case HcpExt.
+  apply member_prune to HmemD1.
+  HmemSS1 => HofM HofsubSS1 : case HofsubSS.
+  HmemD2 : apply ofsub_mem_sub to HofsubSS1 HmemSS1.
+  apply member_prune to HmemD2.
+- HmemD1 => !_ !_ !TT1 Hhowe Hhowesub1 : case Hhowesub.
+  HofM HofsubSS1 : case HofsubSS.
+  HofN HofsubTT1 : case HofsubTT.
+  HctxG HctxD : apply ofsub_ctx to HofsubSS1. clear HctxG.
+  case HmemSS.
+  HmemSS1 => HosimRefl : apply osim_refl to Hty *HctxD _ with M = n1, T = T.
+  HcpSM HofSM : apply subst to HofsubTT1 _ with M = n1, T = T.
+  apply IH to Hty *HofsubSS1 HofsubTT1 *Hhowesub1 *HmemD1 *HmemSS1 HcpSM
+    *HosimRefl.
+  backchain 0 howe_semi_trans.
+  HcpExt HmemCP : case HcpTM.
+  case HmemCP.
+  case HcpExt.
+  HmemTT1 => apply ofsub_mem_sub to HofsubTT1 HmemTT1.
+  case HcpExt.
+  HcpTM1 : assert {TT1 n1 n2 |- cp n1 (TM n2 n1)}.
+  apply cp_det to HofsubTT1 *HcpSM *HcpTM1.
+  search.
+  apply member_prune to HmemD1.
+
+Theorem howe_substitutive : forall G SS TT D M N T SM TN,
+  {ty T} ->
+  howe D M N T ->
+  ofsub G SS D -> ofsub G TT D -> howesub G SS TT D ->
+  {SS |- cp M SM} -> {TT |- cp N TN} ->
+  howe G SM TN T.
+IH : induction on 2. intros Hty HhoweD
+  HofsubSS HofsubTT Hhowesub HcpSM HcpTN.
+case HhoweD.
+  % var
+- HmemD HosimD => HmemSS1 HofName HofM1 : apply ofsub_mem_src to HofsubSS
+    HmemD.
+  case HofName.
+  HcpExt HmemSS2 : case HcpSM.
+  HmemD1 Hname HofM2 : apply ofsub_mem_sub to HofsubSS HmemSS2.
+  case HcpExt.
+  apply ofsub_det to HofsubSS *HmemSS2 HmemSS1.
+  HctxG HctxD : apply ofsub_ctx to HofsubSS.
+  apply ctx_uniq to *HctxD *HmemD1 HmemD.
+  clear Hname HofM2 HctxG.
+  apply howe_substitutive_var to Hty HofsubSS HofsubTT Hhowesub HmemD
+    HmemSS1 HcpTN HosimD.
+  search.
+  % top
+- HosimD => case HcpSM.
+  apply osim_cus to HosimD HofsubTT _ HcpTN.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % zero
+- HosimD => case HcpSM.
+  apply osim_cus to HosimD HofsubTT _ HcpTN.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % succ
+- !MM Hhowe1 Hosim1 => case HcpSM.
+  HcpM => HctxD HofM HofMM : apply howe_ty to Hhowe1.
+  HcpTM HofSM : apply subst to HofsubTT HofMM.
+  apply IH to Hty Hhowe1 HofsubSS HofsubTT Hhowesub HcpM HcpTM.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = succ MM.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % ncase
+- !MM !HH !RR Hhowe1 Hhowe2 Hhowe3 Hosim1 => case HcpSM.
+  HcpM HcpH HcpR => HctxD HofM1 HofMM : apply howe_ty to Hhowe1.
+  HcpTM HofSM : apply subst to HofsubTT HofMM.
+  apply IH to _ Hhowe1 HofsubSS HofsubTT Hhowesub HcpM HcpTM.
+  HctxD1 HofH HofHH : apply howe_ty to Hhowe2.
+  HcpTH HofSH : apply subst to HofsubTT HofHH.
+  apply IH to Hty Hhowe2 HofsubSS HofsubTT Hhowesub HcpH HcpTH.
+  apply ofsub_ctx to HofsubSS.
+  HhowesubF : apply howesub_frame to _ HofsubSS HofsubTT Hhowesub
+    with T = nat.
+  apply ofsub_weak1 to *HofsubSS with T = nat.
+  apply ofsub_weak1 to HofsubTT with T = nat.
+  HctxD3 HofR HofRR : apply howe_ty to Hhowe3.
+  HcpTR HofSR : apply subst to _ HofRR with G = of n1 nat :: G,
+    SS = cp n1 n1 :: TT.
+  apply IH to Hty Hhowe3 _ _ HhowesubF HcpR HcpTR
+    with G = of n1 nat :: G, D = of n1 nat :: D,
+         SS = cp n1 n1 :: SS, TT = cp n1 n1 :: TT.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = ncase MM HH RR.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % lam
+- !RR !_ !S Hhowe1 Hosim1 => case HcpSM.
+  HcpR => HtyS HtyT : case Hty.
+  HhowesubF : apply howesub_frame to _ HofsubSS HofsubTT Hhowesub
+    with T = S.
+  HofsubSSW : apply ofsub_weak1 to *HofsubSS with T = S, x = n1.
+  apply ofsub_weak1 to HofsubTT with T = S, x = n1.
+  HctxD HofR HofRR : apply howe_ty to Hhowe1.
+  case HctxD.
+  HctxG HctxD2 : apply ofsub_ctx to HofsubSSW.
+  case HctxG.
+  clear HctxD2.
+  HcpRR HofSM : apply subst to _ HofRR with G = of n1 S :: G,
+    SS = cp n1 n1 :: TT.
+  apply IH to HtyT Hhowe1 _ _ HhowesubF HcpR HcpRR
+    with G = of n1 S :: G, D = of n1 S :: D, SS = cp n1 n1 :: SS,
+         TT = cp n1 n1 :: TT.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = lam RR.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % fix
+- !RR Hhowe1 Hosim1 => case HcpSM.
+  HcpR => HhowesubF : apply howesub_frame to _ HofsubSS HofsubTT Hhowesub
+    with T = T.
+  HofsubSSW : apply ofsub_weak1 to *HofsubSS with T = T, x = n1.
+  apply ofsub_weak1 to HofsubTT with T = T, x = n1.
+  HctxD HofR HofRR : apply howe_ty to Hhowe1.
+  case HctxD.
+  HctxG HctxD2 : apply ofsub_ctx to HofsubSSW.
+  case HctxG.
+  clear HctxD2.
+  HcpRR HofSM : apply subst to _ HofRR with G = of n1 T :: G,
+    SS = cp n1 n1 :: TT.
+  apply IH to Hty Hhowe1 _ _ HhowesubF HcpR HcpRR
+    with G = of n1 T :: G, D = of n1 T :: D, SS = cp n1 n1 :: SS,
+         TT = cp n1 n1 :: TT.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = fix RR.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % app
+- !_ !FF !MM Hty Hhowe1 Hhowe2 Hosim1 => case HcpSM.
+  HcpF HcpM => HctxD HofF HofFF : apply howe_ty to Hhowe1.
+  HcpFF HofSM : apply subst to HofsubTT HofFF.
+  apply IH to _ Hhowe1 HofsubSS HofsubTT Hhowesub HcpF HcpFF.
+  HctxD1 HofM HofMM : apply howe_ty to Hhowe2.
+  HcpMM HofSM1 : apply subst to HofsubTT HofMM.
+  apply IH to _ Hhowe2 HofsubSS HofsubTT Hhowesub HcpM HcpMM.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = app FF MM.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % nill
+- HosimD => HSMnill : assert SM = nill.
+  case HcpSM.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  case HSMnill.
+  apply osim_cus to HosimD HofsubTT _ HcpTN with SM = nill.
+  search.
+  % cons
+- !HH !KK Hhowe1 Hhowe2 Hosim1 => case HcpSM.
+  HcpH HcpK => case Hty.
+  HctxD HofH HofHH : apply howe_ty to Hhowe1.
+  HcpHH HofSM : apply subst to HofsubTT HofHH.
+  apply IH to _ Hhowe1 HofsubSS HofsubTT Hhowesub HcpH HcpHH.
+  HctxD1 HofK HofKK : apply howe_ty to Hhowe2.
+  HcpKK HofSM1 : apply subst to HofsubTT HofKK.
+  apply IH to _ Hhowe2 HofsubSS HofsubTT Hhowesub HcpK HcpKK.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = cons HH KK.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.
+  % lcase
+- !S !MM !HH !RR Hty Hhowe1 Hhowe2 Hhowe3 Hosim1 => case HcpSM.
+  HcpM HcpH HcpR => HctxG HctxD : apply ofsub_ctx to HofsubSS.
+  HctxD1 HofM HofMM : apply howe_ty to Hhowe1.
+  HctxD2 HofH HofHH : apply howe_ty to Hhowe2.
+  HctxD3 HofR HofRR : apply howe_ty to Hhowe3.
+  clear HctxD1 HctxD2 HctxD3.
+  HofsubTTW : apply ofsub_weak1 to HofsubTT with T = S.
+  apply ofsub_weak1 to *HofsubTTW with T = list S.
+  HcpMM HofSM : apply subst to HofsubTT HofMM.
+  HcpHH HofSM1 : apply subst to HofsubTT HofHH.
+  HcpRR HofSM2 : apply subst to _ HofRR
+    with G = of n2 (list S) :: of n1 S :: G,
+         SS = cp n2 n2 :: cp n1 n1 :: TT.
+  apply IH to _ Hhowe1 HofsubSS HofsubTT Hhowesub HcpM HcpMM.
+  apply IH to _ Hhowe2 HofsubSS HofsubTT Hhowesub HcpH HcpHH.
+  apply IH to _ Hhowe3 _ _ _ HcpR HcpRR
+    with G = of n2 (list S) :: of n1 S :: G, D = of n2 (list S) :: of n1 S :: D,
+         SS = cp n2 n2 :: cp n1 n1 :: SS, TT = cp n2 n2 :: cp n1 n1 :: TT.
+    backchain howesub_frame.
+    apply ofsub_weak1 to HofsubSS with T = S. search.
+    apply ofsub_weak1 to HofsubTT with T = S. search.
+    backchain howesub_frame.
+    HofsubSSW0 : apply ofsub_weak1 to HofsubSS with T = S.
+    apply ofsub_weak1 to HofsubSSW0 with T = list S. search.
+  apply osim_cus to Hosim1 HofsubTT _ HcpTN with M = lcase MM HH RR.
+  search.
+  HcpExt HmemSS => HmemD Hname HofM : apply ofsub_mem_sub to HofsubSS
+    HmemSS.
+  case HcpExt.
+  case Hname.

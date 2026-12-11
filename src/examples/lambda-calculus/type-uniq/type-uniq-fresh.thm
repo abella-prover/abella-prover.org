@@ -1,0 +1,77 @@
+%% Type uniqueness for the simply-typed lambda-calculus
+%%
+%% This development uses an explicit freshness predicate which may be
+%% easier to understand for new users to Abella.
+
+Specification "type-uniq".
+
+Define name : tm -> prop by
+  nabla x, name x.
+
+Define fresh : tm -> o -> prop by
+  nabla x, fresh x E.
+
+Define freshlist : tm -> olist -> prop by
+  nabla x, freshlist x E.
+
+Theorem member_fresh : forall X L E,
+  member E L -> freshlist X L -> fresh X E.
+IH : induction on 1. intros Hmem Hfresh. case Hmem.
+- case Hfresh. search.
+- !L1 HmemTail => HfreshTail : assert freshlist X L1.
+  + case Hfresh. search.
+  + apply IH to *HmemTail *HfreshTail. search.
+
+Define ctx : olist -> prop by
+  ctx nil ;
+  ctx (of X T :: L) := freshlist X L /\ ctx L.
+
+% We could define this second clause as simply
+%   Define nabla x, ctx (of x T :: L) := ctx L.
+% but it turns out that the version with fresh is much easier to reason with
+% since it does not require introducting nominal variables in most cases.
+% Moreover, we can use lemmas based on fresh rather than on nominal variables.
+
+Theorem of_name :
+  forall L E,
+  ctx L -> member E L ->
+  exists X T, E = of X T /\ name X.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- Hfresh HctxTail => case Hfresh. case Hmem.
+  + search.
+  + HmemTail => apply IH to HctxTail HmemTail. search.
+
+Theorem ctx_uniq : forall L E T1 T2,
+  ctx L -> member (of E T1) L -> member (of E T2) L -> T1 = T2.
+IH : induction on 1. intros Hctx Hmem1 Hmem2. case Hctx.
+- case Hmem1.
+- Hfresh HctxTail => case Hmem1.
+  + case Hmem2.
+    * search.
+    * Hmem2Tail => HfreshX : apply member_fresh to Hmem2Tail Hfresh.
+      case HfreshX.
+  + Hmem1Tail => case Hmem2.
+    * HfreshX : apply member_fresh to Hmem1Tail Hfresh.
+      case HfreshX.
+    * Hmem2Tail => apply IH to HctxTail Hmem1Tail Hmem2Tail.
+      search.
+
+Theorem type_uniq : forall L E T1 T2,
+  ctx L -> {L |- of E T1} -> {L |- of E T2} -> T1 = T2.
+IH : induction on 2. intros Hctx Hseq1 Hseq2. case Hseq1.
+- HseqAbs => case Hseq2.
+  + HseqAbs2 => apply IH to _ HseqAbs HseqAbs2.
+    search.
+  + HseqBack Hmem => HmemName : apply of_name to Hctx Hmem.
+    case HmemName. case HseqBack.
+- HseqApp1 => case Hseq2.
+  + HseqApp2 => apply IH to Hctx HseqApp1 HseqApp2.
+    search.
+  + HseqBack Hmem => HmemName : apply of_name to Hctx Hmem.
+    case HmemName. case HseqBack.
+- HseqBack Hmem => HmemName : apply of_name to Hctx Hmem.
+  case HseqBack. case HmemName. HseqBack2 Hmem2 : case Hseq2.
+  apply of_name to Hctx Hmem2.
+  case HseqBack2. apply ctx_uniq to Hctx Hmem Hmem2.
+  search.

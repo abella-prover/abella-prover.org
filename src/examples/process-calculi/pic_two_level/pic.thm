@@ -1,0 +1,575 @@
+% An Example of Bisimilation Checking for the pi-calculus
+%
+% This is a machine-checked proof of Example 28 in the paper:
+%
+% `Proof Search Specifications of Bisimulation and Modal Logic for
+%  the pi-calculus' by Alwen Tiu and Dale Miller.
+%
+% Specifically, it shows that a certain pair of processes (defined by
+% p and q below) are bisimilar.
+% This is done by proving that a certain set containing p and q,
+% specified by the predicate inv below, encodes a bisimulation set.
+%
+% The proof is checked using the Abella interactive prover, which is an
+% implementation of a logic called G. G is an extension of the logic LINC,
+% but the proof below uses only features of LINC.
+%
+% The Abella prover and documentation can be downloaded from
+%  https://abella-prover.org/
+
+Specification "pic".
+
+% Co-inductive definition of bisimulation
+CoDefine bisim : p -> p -> prop by
+  bisim P Q :=
+	(forall A P1, {one P A P1} -> exists Q1, {one Q A Q1} /\ bisim P1 Q1) /\
+	(forall X M, {oneb P (dn X) M} -> exists N, {oneb Q (dn X) N} /\
+					(forall w, bisim (M w) (N w)) ) /\
+	(forall X M, {oneb P (up X) M} -> exists N, {oneb Q (up X) N} /\
+					nabla w, bisim (M w) (N w)) /\
+	(forall A Q1, {one Q A Q1} -> exists P1, {one P A P1} /\ bisim Q1 P1) /\
+	(forall X N, {oneb Q (dn X) N} -> exists M, {oneb P (dn X) M} /\
+					(forall w, bisim (N w) (M w))) /\
+	(forall X N, {oneb Q (up X) N} -> exists M,  {oneb P (up X) M} /\
+					nabla w, bisim (N w) (M w)).
+
+Type a   n.
+Type x   n.
+% Definition of two processes
+Define p : p -> prop by
+  p (bang (nu z\ par (out z a null) (in z (y\ out x y null)))).
+Define q : p -> prop by
+  q (bang (taup (out x a null))).
+
+% Inductive definition of the invariant set.
+Define inv : p -> p -> prop by
+   inv P Q := p P /\ q Q ;
+   inv Q P := q Q /\ p P ;
+   inv (par (nu z\ par null null) M) (par null N) := inv M N ;
+   inv (par null N) (par (nu z\ par null null) M) := inv N M ;
+   inv (par (nu z\ par null (out x a null)) M)
+       (par (out x a null) N) := inv M N ;
+   inv (par (out x a null) N)
+       (par (nu z\ par null (out x a null)) M) := inv N M.
+
+% Bisim substituted with inv:
+Define bisimInv : p -> p -> prop by
+ bisimInv P Q :=
+	(forall A P1, {one P A P1} -> exists Q1, {one Q A Q1} /\ inv P1 Q1) /\
+	(forall X M, {oneb P (dn X) M} -> exists N, {oneb Q (dn X) N} /\
+					(forall w, inv (M w) (N w)) ) /\
+	(forall X M, {oneb P (up X) M} -> exists N, {oneb Q (up X) N} /\
+					nabla w, inv (M w) (N w)) /\
+	(forall A Q1, {one Q A Q1} -> exists P1, {one P A P1} /\ inv Q1 P1) /\
+	(forall X N, {oneb Q (dn X) N} -> exists M, {oneb P (dn X) M} /\
+					(forall w, inv (N w) (M w))) /\
+	(forall X N, {oneb Q (up X) N} -> exists M,  {oneb P (up X) M} /\
+					nabla w, inv (N w) (M w)).
+
+% Half of bisimInv
+% We'll use this and the symmetry of inv to reduce case analysis in
+% the main theorem (inv-bisim) below.
+Define simInv : p -> p -> prop by
+  simInv P Q :=
+	(forall A P1, {one P A P1} -> exists Q1, {one Q A Q1} /\ inv P1 Q1) /\
+	(forall X M, {oneb P (dn X) M} -> exists N, {oneb Q (dn X) N} /\
+					(forall w, inv (M w) (N w)) ) /\
+	(forall X M, {oneb P (up X) M} -> exists N, {oneb Q (up X) N} /\
+					nabla w, inv (M w) (N w)).
+
+% The set encoded by inv is symmetric.
+Theorem inv-sym:
+forall P Q, inv P Q -> inv Q P.
+IHinv : induction on 1.
+intros HinvPQ.
+case HinvPQ.
+- search.
+- search.
+- HinvMN => apply IHinv to HinvMN. search.
+- HinvMN => apply IHinv to HinvMN. search.
+- HinvMN => apply IHinv to HinvMN. search.
+- HinvMN => apply IHinv to HinvMN. search.
+
+
+% Two simInvs make a bisimInv.
+Theorem sim-bisim:
+forall P Q, simInv P Q -> simInv Q P -> bisimInv P Q.
+intros HsimInvPQ HsimInvQP.
+HsimInvPQFree HsimInvPQDn HsimInvPQUp : case HsimInvPQ.
+HsimInvQPFree HsimInvQPDn HsimInvQPUp : case HsimInvQP. unfold.
+- intros HoneP. !Q2 HoneQ HinvP1Q2 : apply HsimInvPQFree to HoneP.
+  exists Q2. search.
+- intros HonebP. !N HonebQ HinvMN : apply HsimInvPQDn to HonebP.
+  exists N. search.
+- intros HonebP. !N HonebQ HinvMn1Nn1 : apply HsimInvPQUp to HonebP.
+  exists (w\ N w). search.
+
+- intros HoneQ. !Q2 HoneP HinvQ1Q2 : apply HsimInvQPFree to HoneQ.
+  exists Q2. search.
+- intros HonebQ. !N1 HonebP HinvNN1 : apply HsimInvQPDn to HonebQ.
+  exists N1. search.
+- intros HonebQ. !N1 HonebP HinvNn1N1n1 : apply HsimInvQPUp to HonebQ.
+  exists N1. search.
+
+Set subgoals off.
+
+Theorem inv-sim:
+forall P Q, inv P Q -> simInv P Q.
+IHinv : induction on 1.
+intros Hinv.
+case Hinv.
+- Hp Hq => case Hp. case Hq.
+  unfold.
+  + intros HoneBang.
+    case HoneBang.
+    * HoneNu =>
+      HonePar : case HoneNu.
+      case HonePar.
+      -- HoneOut => case HoneOut.
+      -- HoneIn => case HoneIn.
+      -- HonebOutDn => case HonebOutDn.
+      -- HonebOutUp => case HonebOutUp.
+      -- HonebOutDn2 HoneInUp => case HonebOutDn2.
+      -- HonebInDn HoneOutUp HeqOut =>
+        case HonebInDn.
+        case HoneOutUp.
+        case HeqOut.
+        exists (par (out x a null) (bang (taup (out x a null)))). search.
+
+    * HoneNuUp HonebNuDn HeqR =>
+      HoneParUp : case HoneNuUp.
+      HonebParDn : case HonebNuDn.
+      case HeqR.
+      case HoneParUp.
+      -- HoneOutUp => case HonebParDn.
+      ++ case HoneOutUp.
+      ++ case HoneOutUp.
+      -- HoneInUp => case HonebParDn.
+      ++ case HoneInUp.
+      ++ case HoneInUp.
+
+    * HonebNuUp HonebNuDn =>
+      case HonebNuUp.
+      -- HonebParUp =>
+        HonebParDn : case HonebNuDn.
+        case HonebParUp.
+        ++ HoneOutUp =>
+          case HonebParDn.
+          ** case HoneOutUp.
+          ** case HoneOutUp.
+        ++ HoneInUp =>
+          case HonebParDn.
+          ** case HoneInUp.
+          ** case HoneInUp.
+      -- HoneParUp =>
+        HonebParDn : case HonebNuDn.
+        case HoneParUp.
+        ++ HoneOutUp =>
+          case HonebParDn.
+          ** case HoneOutUp.
+          ** case HoneOutUp.
+        ++ HoneInUp =>
+          case HonebParDn.
+          ** case HoneInUp.
+          ** case HoneInUp.
+
+  + intros HonebBangDn.
+    HonebNuDn : case HonebBangDn.
+    HonebParDn : case HonebNuDn.
+    case HonebParDn.
+    * HonebOutDn => case HonebOutDn.
+    * HonebInDn => case HonebInDn.
+
+  + intros HonebBangUp.
+    HonebNuUp : case HonebBangUp.
+    case HonebNuUp.
+    * HonebParUp =>
+      case HonebParUp.
+      -- HonebOutUp => case HonebOutUp.
+      -- HonebInUp => case HonebInUp.
+    * HoneParUp =>
+      case HoneParUp.
+      -- HoneOutUp => case HoneOutUp.
+      -- HoneInUp => case HoneInUp.
+
+
+- Hq Hp => case Hq. case Hp.
+  unfold.
+  + intros HoneBangQ.
+    case HoneBangQ.
+    * HoneTaup =>
+      case HoneTaup.
+      exists (par (nu z\ par null (out x a null))
+        (bang (nu z\ par (out z a null) (in z (y\ out x y null))))).
+      search.
+
+    * HoneTaupUp HonebTaupDn => case HoneTaupUp.
+    * HonebTaupUp => case HonebTaupUp.
+  + intros HonebBangDnQ.
+    HonebTaupDn : case HonebBangDnQ.
+    case HonebTaupDn.
+  + intros HonebBangUpQ.
+    HonebTaupUp : case HonebBangUpQ.
+    case HonebTaupUp.
+
+% inductive cases
+
+- !N !M HinvMN => unfold.
+  + intros HoneParNu.
+    case HoneParNu.
+    * HoneNu =>
+      HoneParNull : case HoneNu.
+      case HoneParNull.
+      -- HoneNull => case HoneNull.
+      -- HoneNull => case HoneNull.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullUp => case HonebNullUp.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullDn => case HonebNullDn.
+    * HoneM =>
+      HsimMN : apply IHinv to HinvMN.
+      HsimA : case HsimMN.
+      !Q2 HoneN HinvQ1Q2 : apply HsimA to HoneM.
+      exists (par null Q2).
+      search.
+
+    * HonebNuDn =>
+      HonebParDn : case HonebNuDn.
+      case HonebParDn.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullIn => case HonebNullIn.
+    * HonebNuUp => case HonebNuUp.
+      -- HonebParUp => case HonebParUp.
+        ++ HonebNullUp => case HonebNullUp.
+        ++ HonebNullIn => case HonebNullIn.
+      -- HoneParUp => case HoneParUp.
+        ++ HoneNullUp => case HoneNullUp.
+        ++ HoneNullIn => case HoneNullIn.
+    * HonebNuDn =>
+      HonebParDn : case HonebNuDn.
+      case HonebParDn.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullDn2 => case HonebNullDn2.
+    * _ HoneNuUp => HoneParUp : case HoneNuUp.
+      case HoneParUp.
+      -- HoneNullUp => case HoneNullUp.
+      -- HoneNullUp2 => case HoneNullUp2.
+
+  + intros HonebParDn.
+    case HonebParDn.
+    * HonebNuDn =>
+      HonebParDn2 : case HonebNuDn.
+      case HonebParDn2.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullIn => case HonebNullIn.
+    * HonebMDn =>
+      HsimMN : apply IHinv to HinvMN.
+      HsimA HsimDn : case HsimMN.
+      !N2 HonebNDn HforallInv : apply HsimDn to HonebMDn.
+      exists (w\ par null (N2 w)).
+      split.
+      -- search.
+      -- intros.
+        apply HforallInv with w = w.
+        search.
+
+  + intros HonebParUp.
+    case HonebParUp.
+    * HonebNuUp =>
+      case HonebNuUp.
+      -- HonebParUp3 => case HonebParUp3.
+        ++ HonebNullUp => case HonebNullUp.
+        ++ HonebNullIn => case HonebNullIn.
+      -- HoneParUp3 => case HoneParUp3.
+        ++ HoneNullUp => case HoneNullUp.
+        ++ HoneNullIn => case HoneNullIn.
+    * HoneMUp =>
+      HsimMN : apply IHinv to HinvMN.
+      _ _ HsimUp : case HsimMN.
+      !N2 HonebNUp Hnabla : apply HsimUp to HoneMUp.
+      exists (w\ par null (N2 w)).
+      search.
+
+- !M !N HinvNM => unfold.
+  + intros HoneParN.
+    case HoneParN.
+    * HoneNull => case HoneNull.
+    * HoneN =>
+      HsimNM : apply IHinv to HinvNM.
+      HsimA : case HsimNM.
+      !Q2 HoneM HinvQ1Q2 : apply HsimA to HoneN.
+      exists (par (nu z\ par null null) Q2).
+      search.
+    * HonebNullDn => case HonebNullDn.
+    * HonebNullUp => case HonebNullUp.
+    * HonebNullDn => case HonebNullDn.
+    * _ HoneNullUp => case HoneNullUp.
+
+  + intros HonebParDn.
+    case HonebParDn.
+    * HonebNullDn => case HonebNullDn.
+    * HonebNDn =>
+      HsimNM : apply IHinv to HinvNM.
+      HsimA HsimDn : case HsimNM.
+      !N2 HonebMDn HforallInv : apply HsimDn to HonebNDn.
+      exists (w\ par (nu z\ par null null) (N2 w)).
+      split.
+      -- search.
+      -- intros. apply HforallInv with w = w. search.
+
+  + intros HonebParUp.
+    case HonebParUp.
+    * HonebNullUp => case HonebNullUp.
+    * HonebNUp =>
+      HsimNM : apply IHinv to HinvNM.
+      _ _ HsimUp : case HsimNM.
+      !N2 HonebMUp Hnabla : apply HsimUp to HonebNUp.
+      exists (w\ par (nu z\ par null null) (N2 w)).
+      search.
+
+- !N !M HinvMN => HsimMN : apply IHinv to HinvMN.
+  unfold.
+  + intros HoneParNu.
+    case HoneParNu.
+    * HoneNu =>
+      HonePar : case HoneNu.
+      case HonePar.
+      -- HoneNull => case HoneNull.
+      -- HoneOut => case HoneOut.
+        exists (par null N). search.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullUp => case HonebNullUp.
+      -- HonebNullDn => case HonebNullDn.
+      -- _ HoneNullUp => case HoneNullUp.
+
+    * HoneM =>
+      HsimA : case HsimMN.
+      !Q2 HoneN HinvQ1Q2 : apply HsimA to HoneM.
+      exists (par (out x a null) Q2).
+      search.
+    * HonebNuDn =>
+      HonebParDn : case HonebNuDn.
+      case HonebParDn.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebNullIn => case HonebNullIn.
+    * HonebNuUp => case HonebNuUp.
+      -- HonebParUp => case HonebParUp.
+        ++ HonebNullUp => case HonebNullUp.
+        ++ HonebNullIn => case HonebNullIn.
+      -- HoneParUp => case HoneParUp.
+        ++ HoneNullUp => case HoneNullUp.
+        ++ HoneNullIn => case HoneNullIn.
+    * HonebNuDn =>
+      HonebParDn : case HonebNuDn.
+      case HonebParDn.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebOutDn => case HonebOutDn.
+    * HonebMDn HoneNuUp HeqT =>
+      HoneParUp : case HoneNuUp.
+      case HoneParUp.
+      -- HoneNullUp => case HoneNullUp.
+      -- HoneOutUp =>
+        case HoneOutUp.
+        case HeqT.
+        _ HsimDn : case HsimMN.
+        !N1 HonebNDn HforallInv : apply HsimDn to HonebMDn.
+        exists (par null (N1 a)).
+        split.
+        ++ search.
+        ++ apply HforallInv with w = a. search.
+
+  + intros HonebParDn.
+    case HonebParDn.
+    * HonebNuDn =>
+      HonebParDn2 : case HonebNuDn.
+      case HonebParDn2.
+      -- HonebNullDn => case HonebNullDn.
+      -- HonebOutDn => case HonebOutDn.
+    * HonebMDn =>
+      HsimA HsimDn : case HsimMN.
+      !N2 HonebNDn HforallInv : apply HsimDn to HonebMDn.
+      exists (w\ par (out x a null) (N2 w)).
+      split.
+      -- search.
+      -- intros. apply HforallInv with w = w. search.
+
+  + intros HonebParUp.
+    case HonebParUp.
+    * HonebNuUp =>
+      case HonebNuUp.
+      -- HonebParUp2 => case HonebParUp2.
+        ++ HonebNullUp => case HonebNullUp.
+        ++ HonebOutUp => case HonebOutUp.
+      -- HoneParUp2 => case HoneParUp2.
+        ++ HoneNullUp => case HoneNullUp.
+        ++ HoneOutUp => case HoneOutUp.
+    * HonebMUp =>
+      _ _ HsimUp : case HsimMN.
+      !N2 HonebNUp Hnabla : apply HsimUp to HonebMUp.
+      exists (w\ par (out x a null) (N2 w)).
+      search.
+
+- !M !N HinvNM => unfold.
+  + intros HoneParOut.
+    case HoneParOut.
+    * HoneOut =>
+      case HoneOut.
+      exists (par (nu z\ par null null) M). search.
+
+    * HoneN =>
+      HsimNM : apply IHinv to HinvNM.
+      HsimA : case HsimNM.
+      !Q2 HoneM HinvQ1Q2 : apply HsimA to HoneN.
+      exists (par (nu z\ par null (out x a null)) Q2). search.
+    * HonebOutDn => case HonebOutDn.
+    * HonebOutUp => case HonebOutUp.
+    * HonebOutDn => case HonebOutDn.
+    * HonebNDn HoneOutUp HeqT =>
+      case HoneOutUp.
+      case HeqT.
+      HsimNM : apply IHinv to HinvNM.
+      _ HsimDn : case HsimNM.
+      !N1 HonebMDn HforallInv : apply HsimDn to HonebNDn.
+      exists (par (nu z\ par null null) (N1 a)).
+      apply HforallInv with w = a. search.
+
+  + intros HonebParDn.
+    case HonebParDn.
+    * HonebOutDn => case HonebOutDn.
+    * HonebNDn =>
+      HsimNM : apply IHinv to HinvNM.
+      HsimA HsimDn : case HsimNM.
+      !N2 HonebMDn HforallInv : apply HsimDn to HonebNDn.
+      exists (w\ par (nu z\ par null (out x a null)) (N2 w)).
+      split.
+      -- search.
+      -- intros. apply HforallInv with w = w. search.
+
+  + intros HonebParUp.
+    case HonebParUp.
+    * HonebOutUp => case HonebOutUp.
+    * HonebNUp =>
+      HsimNM : apply IHinv to HinvNM.
+      _ _ HsimUp : case HsimNM.
+      !N2 HonebMUp Hnabla : apply HsimUp to HonebNUp.
+      exists (w\ par (nu z\ par null (out x a null)) (N2 w)).
+      search.
+
+%%%%%
+
+
+
+% The set defined by inv is a post-fixed point of bisim.
+
+Theorem inv-bisim:
+forall R T, inv R T -> bisimInv R T.
+intros HinvRT.
+HsimInvRT : assert simInv R T.
+- apply inv-sim to HinvRT. search.
+- HsimInvTR : assert simInv T R.
+  + HinvTR : apply inv-sym to HinvRT.
+    apply inv-sim to HinvTR. search.
+  + apply sim-bisim to HsimInvRT HsimInvTR. search.
+
+
+% The set defined by inv is included in the greatest bisimulation.
+
+Theorem inv-implies-bisim:
+forall P Q, inv P Q -> bisim P Q.
+CH : coinduction.
+intros HinvPQ.
+HbisimInv : apply inv-bisim to HinvPQ.
+unfold.
+- intros HstepP. HbisimFree : case HbisimInv.
+  !Q2 HoneQ HinvP1Q2 : apply HbisimFree to HstepP.
+  exists Q2. apply CH to HinvP1Q2. search.
+
+- intros HonebP. _ HbisimDn : case HbisimInv.
+  !N HonebQ HinvMN : apply HbisimDn to HonebP.
+  exists N. split.
+  + search.
+  + intros. HinvMwNw : apply HinvMN with w = w.
+    apply CH to HinvMwNw. search.
+
+- intros HonebP. _ _ HbisimUp : case HbisimInv.
+  !N HonebQ HinvMn1Nn1 : apply HbisimUp to HonebP.
+  exists N. apply CH to HinvMn1Nn1. search.
+
+- intros HstepQ. _ _ _ HbisimPFree : case HbisimInv.
+  !P2 HoneP HinvQ1P2 : apply HbisimPFree to HstepQ.
+  exists P2. apply CH to HinvQ1P2. search.
+
+- intros HonebQ. _ _ _ _ HbisimPDn : case HbisimInv.
+  !M HonebP HinvNM : apply HbisimPDn to HonebQ.
+  exists M. split.
+  + search.
+  + intros. HinvNwMw : apply HinvNM with w = w.
+    apply CH to HinvNwMw. search.
+
+- intros HonebQ. _ _ _ _ _ HbisimPUp : case HbisimInv.
+  !M HonebP HinvNn1Mn1 : apply HbisimPUp to HonebQ.
+  exists M. apply CH to HinvNn1Mn1.
+  search.
+
+% p and q are bisimilar
+
+Theorem p-bisim-q:
+forall P Q, p P -> q Q -> bisim P Q.
+intros.
+HinvPQ : assert inv P Q.
+apply inv-implies-bisim to HinvPQ. search.
+
+
+% bisim is symmetric
+Theorem bisim-sym:
+forall P Q, bisim P Q -> bisim Q P.
+intros HbisimPQ.
+unfold.
+- _ _ _ HbisimQFree : case HbisimPQ.
+  intros HstepQ. apply HbisimQFree to HstepQ. search.
+
+- intros HonebQ. _ _ _ _ HbisimQDn : case HbisimPQ.
+  !M1 HonebP HbisimMM1 : apply HbisimQDn to HonebQ.
+  exists M1. split.
+  + search.
+  + search.
+
+- intros HonebQ. _ _ _ _ _ HbisimQUp : case HbisimPQ.
+  apply HbisimQUp to HonebQ.
+  search.
+
+- HbisimPFree : case HbisimPQ.
+  intros HstepP. apply HbisimPFree to HstepP. search.
+
+- _ HbisimPDn : case HbisimPQ.
+  intros HonebP. apply HbisimPDn to HonebP. search.
+
+- _ _ HbisimPUp : case HbisimPQ.
+  intros HonebP. apply HbisimPUp to HonebP.
+  search.
+
+% bisim is reflexive
+Theorem bisim-refl:
+forall P, bisim P P.
+CH : coinduction.
+intros.
+unfold.
+- intros HstepP. apply CH with P = P1. search.
+- intros HonebP. exists M. split.
+  + search.
+  + intros. apply CH with P = (M w). search.
+
+- intros HonebP. exists M. split.
+  + search.
+  + intros. apply CH with P = (M n1). search.
+
+- intros HstepQ. apply CH with P = Q1. search.
+
+- intros HonebQ. exists N. split.
+  + search.
+  + intros. apply CH with P = (N w). search.
+
+- intros HonebQ. exists N. split.
+  + search.
+  + intros. apply CH with P = (N n1).
+    search.

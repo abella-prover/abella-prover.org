@@ -1,0 +1,75 @@
+%% Results on CCS
+%%
+%% Many of these are taken from Alwen Tiu's PhD thesis
+
+Specification "ccs".
+
+Theorem mu_id_step_absurd : forall A Q,
+  {step (mu x\ x) A Q} -> false.
+IHstep : induction on 1. intros Hstep. HstepCase : case Hstep.
+apply *IHstep to *HstepCase.
+
+CoDefine sim : proc -> proc -> prop by
+  sim P Q :=
+    forall A P1, {step P A P1} -> exists Q1, {step Q A Q1} /\ sim P1 Q1.
+
+Theorem sim_mu_par_ext : forall Q Q1,
+  {step Q a (par Q Q1)} -> sim (mu x\ out a x) Q.
+CH : coinduction. intros. unfold.
+intros HstepMu. HstepOut : case HstepMu. case HstepOut.
+Hassert : assert {step (par Q Q1) a (par (par Q Q1) Q1)}.
+apply *CH to *Hassert. search.
+
+Theorem sim_mu_par :
+  sim (mu x\ out a x) (mu x\ par (out a x) (out a x)).
+apply sim_mu_par_ext to _ with Q = (mu x\ par (out a x) (out a x)).
+search.
+
+Theorem sim_refl : forall P,
+  sim P P.
+CH : coinduction. intros.
+unfold. intros Hstep.
+apply *CH with P = P1. search.
+
+Theorem sim_trans : forall P Q R,
+  sim P Q -> sim Q R -> sim P R.
+CH : coinduction. intros HsimPQ HsimQR.
+unfold. intros HstepP.
+HsimPQUnf : case HsimPQ. HstepQ HsimP1Q2 : apply HsimPQUnf to HstepP.
+HsimQRUnf : case HsimQR. HstepR HsimQ2Q1 : apply HsimQRUnf to HstepQ.
+apply *CH to *HsimP1Q2 *HsimQ2Q1. search.
+
+CoDefine bisim : proc -> proc -> prop by
+  bisim P Q :=
+    (forall A P1, {step P A P1} -> exists Q1, {step Q A Q1} /\ bisim P1 Q1) /\
+    (forall A Q1, {step Q A Q1} -> exists P1, {step P A P1} /\ bisim P1 Q1).
+
+Theorem bisim_refl : forall P,
+  bisim P P.
+CH : coinduction. intros.
+unfold.
+- intros Hstep. apply *CH with P = P1. search.
+- intros Hstep. apply *CH with P = Q1. search.
+
+Theorem bisim_sym : forall P Q,
+  bisim P Q -> bisim Q P.
+CH : coinduction. intros HbisimPQ.
+HbisimPToQ HbisimQToP : case HbisimPQ. unfold.
+- intros HstepQ. _ HbisimP2P1 : apply *HbisimQToP to *HstepQ.
+  apply *CH to *HbisimP2P1. search.
+- intros HstepP. _ HbisimQ1Q2 : apply *HbisimPToQ to *HstepP.
+  apply *CH to *HbisimQ1Q2. search.
+
+Theorem bisim_trans : forall P Q R,
+  bisim P Q -> bisim Q R -> bisim P R.
+CH : coinduction. intros HbisimPQ HbisimQR.
+HbisimPToQ HbisimQToP : case HbisimPQ.
+HbisimQToR HbisimRToQ : case HbisimQR. unfold.
+- intros HstepP.
+  HstepQ HbisimP1Q2 : apply *HbisimPToQ to *HstepP.
+  _ HbisimQ2R1 : apply *HbisimQToR to *HstepQ.
+  apply *CH to *HbisimP1Q2 *HbisimQ2R1. search.
+- intros HstepR.
+  HstepQ HbisimP2Q1 : apply *HbisimRToQ to *HstepR.
+  _ HbisimP1P2 : apply *HbisimQToP to *HstepQ.
+  apply *CH to *HbisimP1P2 *HbisimP2Q1. search.

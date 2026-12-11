@@ -1,0 +1,234 @@
+Kind name,action,proc type.
+
+Import "pic_core".
+Import "pic_bisim".
+Import "pic_ctx".
+
+%%% Define some actions
+Type a,b,c,d name.
+
+Theorem bisim_par_null : forall P, bisim_up_to refl_t (par P null) P.
+CH : coinduction. intros. unfold.
+- intros Hstep. case Hstep.
+  + !R => witness R. split.
+    * search.
+    * witness par R null. witness R. split.
+      -- search.
+      -- backchain *CH.
+  + HstepNull => case HstepNull.
+  + HstepCommNull => case HstepCommNull.
+    * _ HnullA => case HnullA.
+    * _ HnullB => case HnullB.
+  + HstepCommBNull => case HstepCommBNull.
+    * _ HnullC => case HnullC.
+    * _ HnullD => case HnullD.
+- intros Hstep. case Hstep.
+  + !Rdn => witness Rdn. split.
+    * search.
+    * witness x\ par (Rdn x) null. witness Rdn. intros. split.
+      -- search.
+      -- backchain *CH.
+  + HstepNullB => case HstepNullB.
+- intros Hstep. case Hstep.
+  + !Rup => witness Rup. split.
+    * search.
+    * witness x\ par (Rup x) null. witness Rup. intros. split.
+      -- search.
+      -- backchain *CH.
+  + HstepNullU => case HstepNullU.
+- intros !_ !Qstep HstepQ. witness par Qstep null. split.
+  + search.
+  + witness par Qstep null. witness Qstep. split.
+    * search.
+    * backchain *CH.
+- intros !_ !Qdn HstepQ. witness x\ par (Qdn x) null. split.
+  + search.
+  + witness x\ par (Qdn x) null. witness Qdn. intros. split.
+    * search.
+    * backchain *CH.
+- intros !_ !Qup HstepQ. witness x\ par (Qup x) null. split.
+  + search.
+  + witness x\ par (Qup x) null. witness Qup. intros. split.
+    * search.
+    * backchain *CH.
+
+%%% !(a(x) + b(x)) ~ (!a(x) | !b(x))
+
+Theorem ex_bang_plus :
+  bisim_up_to bisim_t (repl (plus (inp a x\null) (inp b x\null)))
+        (par (repl (inp a x\null)) (repl (inp b x\null))).
+intros bisim_repl_absorb.
+CH : coinduction. unfold.
+- intros HoneRepl. case HoneRepl.
+  + HonePlus => case HonePlus.
+    * HoneInpA => case HoneInpA.
+    * HoneInpB => case HoneInpB.
+  + HonePlusUp HonebPlusDn => case HonePlusUp.
+    * HoneInpAUp => case HoneInpAUp.
+    * HoneInpBUp => case HoneInpBUp.
+  + HonebPlusUp HonebPlusDn => case HonebPlusUp.
+    * HonebInpAUp => case HonebInpAUp.
+    * HonebInpBUp => case HonebInpBUp.
+
+- intros HonebRepl. HonebRepl : case HonebRepl.
+  case HonebRepl.
+  + HonebInpA => case HonebInpA.
+    witness x\par (par (repl (inp X (x\null))) ((x\null) x))
+      (repl (inp b (x\null))).
+    split.
+    * search.
+    * witness x\(repl (plus (inp X (x\null)) (inp b (x\null)))).
+      witness x\ (par (repl (inp X (x\null))) (repl (inp b (x\null)))). intros.
+      split.
+      -- unfold.
+        ++ backchain bisim_par_null.
+        ++ backchain bisim_par_subst_1. backchain bisim_par_null.
+      -- backchain *CH.
+
+  + HonebInpB => case HonebInpB.
+    witness x\par (repl (inp a (x\null)))
+      (par (repl (inp X (x\null))) ((x\null) x)).
+    split.
+    * search.
+    * witness x\(repl (plus (inp a (x\null)) (inp X (x\null)))).
+      witness x\ (par (repl (inp a (x\null))) (repl (inp X (x\null)))). intros.
+      split.
+      -- unfold.
+        ++ backchain bisim_par_null.
+        ++ backchain bisim_par_subst_2. backchain bisim_par_null.
+      -- backchain *CH.
+
+- intros HonebReplUp. HonebReplUp : case HonebReplUp.
+  case HonebReplUp.
+  + HonebInpAUp => case HonebInpAUp.
+  + HonebInpBUp => case HonebInpBUp.
+
+- intros HonePar. case HonePar.
+  + HoneReplA => case HoneReplA.
+    * HoneInpA => case HoneInpA.
+    * HoneInpAUp => case HoneInpAUp.
+    * HonebInpAUp => case HonebInpAUp.
+  + HoneReplB => case HoneReplB.
+    * HoneInpB => case HoneInpB.
+    * HoneInpBUp => case HoneInpBUp.
+    * HonebInpBUp => case HonebInpBUp.
+
+  + HdisjComm => case HdisjComm.
+    * HonebReplA HoneReplB =>
+      HoneReplB : case HoneReplB.
+      case HoneReplB.
+    * HoneReplA HonebReplB =>
+      HoneReplA : case HoneReplA.
+      case HoneReplA.
+
+  + HdisjCommB => case HdisjCommB.
+    * _ HonebReplBUp =>
+      HonebReplBUp : case HonebReplBUp.
+      case HonebReplBUp.
+    * HonebReplAUp =>
+      HonebReplAUp : case HonebReplAUp.
+      case HonebReplAUp.
+
+- intros HonebPar. case HonebPar.
+  + HonebReplA => HonebReplA : case HonebReplA.
+    case HonebReplA.
+    witness x\par (repl (plus (inp X (x\null)) (inp b (x\null)))) ((x\null) x).
+    split.
+    * search.
+    * witness x\(repl (plus (inp X (x\null)) (inp b (x\null)))).
+      witness x\(par (repl (inp X (x\null))) (repl (inp b (x\null)))). intros.
+      split.
+      -- unfold.
+        ++ backchain bisim_par_null.
+        ++ backchain bisim_par_subst_1. backchain bisim_par_null.
+      -- backchain *CH.
+  + HonebReplB => HonebReplB : case HonebReplB.
+    case HonebReplB.
+    witness x\par (repl (plus (inp a (x\null)) (inp X (x\null)))) ((x\null) x).
+    split.
+    * search.
+    * witness x\(repl (plus (inp a (x\null)) (inp X (x\null)))).
+      witness x\ (par (repl (inp a (x\null))) (repl (inp X (x\null)))). intros.
+      split.
+      -- unfold.
+        ++ backchain bisim_par_null.
+        ++ backchain bisim_par_subst_2. backchain bisim_par_null.
+      -- backchain *CH.
+
+- intros HonebParUp. case HonebParUp.
+  + HonebReplAUp => HonebReplAUp : case HonebReplAUp.
+    case HonebReplAUp.
+  + HonebReplBUp => HonebReplBUp : case HonebReplBUp.
+    case HonebReplBUp.
+
+
+%%% !!a(x) ~ !a(x)
+%%%
+%%%     ... assuming that !P | P ~ !P, which can only be shown using
+%%%         up-to-bisimilarity-and-context
+%%%
+%%%         (this is often assumed as a structural equivalence)
+
+Theorem ex_bang_bang :
+  (forall P, bisim_up_to refl_t (par (repl P) P) (repl P)) ->
+  bisim_up_to bisim_t (repl (repl (inp a x\null)))
+        (repl (inp a x\null)).
+intros bisim_repl_absorb.
+CH : coinduction. unfold.
+- intros HoneRepl2. case HoneRepl2.
+  + HoneReplA => case HoneReplA.
+    * HoneInpA => case HoneInpA.
+    * HoneInpAUp => case HoneInpAUp.
+    * HonebInpAUp => case HonebInpAUp.
+
+  + HoneReplAUp HonebReplADn =>
+    HoneReplAUp : case HoneReplAUp.
+    HonebReplADn : case HonebReplADn.
+    case HoneReplAUp.
+
+  + HonebReplAUp HonebReplADn =>
+    HonebReplAUp : case HonebReplAUp.
+    case HonebReplAUp.
+
+- intros HonebRepl2. HonebRepl2 : case HonebRepl2.
+  HonebRepl2 : case HonebRepl2. case HonebRepl2.
+  witness (x\par (repl (inp X (x\null))) ((x\null) x)). split.
+  + search.
+  + witness x\(repl (repl (inp X (x\null)))).
+    witness x\(repl (inp X (x\null))). intros. split.
+    * unfold.
+      -- HbisimParNull : apply bisim_par_null with P = (repl (inp X (x\null))).
+        HbisimSubst : apply bisim_par_subst_2 to *HbisimParNull
+          with R = (repl (repl (inp X (x\null)))).
+        HbisimAbsorb : apply bisim_repl_absorb with P = (repl (inp X (x\null))).
+        backchain bisim_transitive.
+      -- backchain bisim_par_null.
+    * backchain *CH.
+
+- intros HonebRepl2Up. HonebRepl2Up : case HonebRepl2Up.
+  HonebRepl2Up : case HonebRepl2Up. case HonebRepl2Up.
+
+- intros HoneReplA. case HoneReplA.
+  + HoneInpA => case HoneInpA.
+  + HoneInpAUp => case HoneInpAUp.
+  + HonebInpAUp => case HonebInpAUp.
+
+- intros HonebReplA. HonebReplA : case HonebReplA.
+  case HonebReplA.
+  witness (x\(par (repl (repl (inp X (x\null))))
+    (par (repl (inp X (x\null))) ((x\null) x)))).
+  split.
+  + search.
+  + witness x\(repl (repl (inp X (x\null)))).
+    witness x\(repl (inp X (x\null))). intros. split.
+    * unfold.
+      -- HbisimParNull : apply bisim_par_null with P = (repl (inp X (x\null))).
+        HbisimSubst : apply bisim_par_subst_2 to *HbisimParNull
+          with R = (repl (repl (inp X (x\null)))).
+        HbisimAbsorb : apply bisim_repl_absorb with P = (repl (inp X (x\null))).
+        backchain bisim_transitive.
+      -- backchain bisim_par_null.
+    * backchain *CH.
+
+- intros HonebReplAUp. HonebReplAUp : case HonebReplAUp.
+  case HonebReplAUp.

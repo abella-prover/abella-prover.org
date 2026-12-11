@@ -1,0 +1,91 @@
+%% Type uniqueness for simply typed lambda calculus using only LG-omega
+
+Specification "type-uniq".
+
+Theorem member_prune : forall E (L:olist), nabla (x:tm),
+  member (E x) L -> exists F, E = y\F.
+IH : induction on 1. intros Hmem. case Hmem.
+- search.
+- HmemTail => apply IH to *HmemTail.
+  search.
+
+% Since LG-omega does not allow nabla in the head of a definition, we must
+% explicitly restrict structure and occurences of the variable X
+Define ctx : olist -> prop by
+  ctx nil ;
+  ctx (of X T :: L) := (forall M N, X = app M N -> false) /\
+                       (forall T R, X = abs T R -> false) /\
+                       (forall T', member (of X T') L -> false) /\
+                       ctx L.
+
+Theorem ctx_member :
+  forall E L,
+  ctx L -> member E L ->
+  exists X T, (E = of X T)
+           /\ (forall M N, X = app M N -> false)
+           /\ (forall T R, X = abs T R -> false).
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- _ _ _ HctxTail => case Hmem.
+  + search.
+  + HmemTail => apply IH to *HctxTail *HmemTail.
+    search.
+
+Theorem ctx_app_absurd : forall L M N T,
+  ctx L -> member (of (app M N) T) L -> false.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- HnoApp _ _ HctxTail => case Hmem.
+  + apply HnoApp to _.
+  + HmemTail => apply IH to *HctxTail *HmemTail.
+
+Theorem ctx_abs_absurd : forall L R T S,
+  ctx L -> member (of (abs S R) T) L -> false.
+IH : induction on 1. intros Hctx Hmem. case Hctx.
+- case Hmem.
+- _ HnoAbs _ HctxTail => case Hmem.
+  + apply HnoAbs to _.
+  + HmemTail => apply IH to *HctxTail *HmemTail.
+
+Theorem uniq : forall L E T1 T2,
+  ctx L -> member (of E T1) L -> member (of E T2) L -> T1 = T2.
+IH : induction on 1. intros Hctx Hmem1 Hmem2. case Hctx.
+- case Hmem1.
+- _ _ HnoMem HctxTail => case Hmem1.
+  + case Hmem2.
+    * search.
+    * Hmem2Tail => apply HnoMem to *Hmem2Tail.
+  + Hmem1Tail => case Hmem2.
+    * apply HnoMem to *Hmem1Tail.
+    * Hmem2Tail => apply IH to *HctxTail *Hmem1Tail *Hmem2Tail.
+      search.
+
+Theorem ctx_extend : forall T L, nabla x,
+  ctx L -> ctx (of x T :: L).
+intros Hctx. unfold.
+- intros Heq. case Heq.
+- intros Heq. case Heq.
+- intros Hmem. apply member_prune to Hmem.
+- search.
+
+Theorem det_of : forall L E T1 T2,
+  ctx L -> {L |- of E T1} -> {L |- of E T2} -> T1 = T2.
+IH : induction on 2. intros Hctx Hseq1 Hseq2. case Hseq1.
+- HseqAbs => case Hseq2.
+  + HseqAbs2 => apply IH to _ HseqAbs HseqAbs2.
+    * backchain ctx_extend.
+    * search.
+  + HseqBack Hmem => _ HnoAbs : apply ctx_member to Hctx Hmem.
+    case HseqBack. apply HnoAbs to _.
+- HseqApp1 => case Hseq2.
+  + HseqApp2 => apply IH to _ HseqApp1 HseqApp2.
+    search.
+  + HseqBack Hmem => HnoApp : apply ctx_member to Hctx Hmem.
+    case HseqBack. apply HnoApp to _.
+- HseqBack Hmem => HnoApp HnoAbs : apply ctx_member to Hctx Hmem.
+  case HseqBack. case Hseq2.
+  + apply HnoAbs to _.
+  + apply HnoApp to _.
+  + HseqBack2 Hmem2 => apply ctx_member to Hctx Hmem2.
+    case HseqBack2. apply uniq to Hctx Hmem Hmem2.
+    search.

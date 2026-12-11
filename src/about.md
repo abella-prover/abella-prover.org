@@ -1,7 +1,6 @@
 ---
 layout: page.njk
 title: About Abella
-lead: Contributors, publications, support channels, project history, and funding acknowledgments.
 ---
 
 ## Support & Community

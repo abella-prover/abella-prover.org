@@ -1,0 +1,113 @@
+%% Totality of Euclid's GCD algorithm
+%% This requires strong induction which we can encode using regular
+%% inducution together with an ordering on natural numbers.
+%%
+%% Adapted from the %reduces example in the Twelf User's Guide:
+%% http://www.cs.cmu.edu/~twelf/guide-1-4/twelf_8.html#SEC47
+
+Specification "gcd".
+
+Theorem sub_total_tt : forall X Y,
+  {less X Y tt} -> exists Z, {sub Y X Z}.
+IH : induction on 1. intros Hless. case Hless.
+- search.
+- HlessRec => apply IH to HlessRec. search.
+
+Theorem sub_total_ff : forall X Y,
+  {less X Y ff} -> exists Z, {sub X Y Z}.
+IH : induction on 1. intros Hless. case Hless.
+- search.
+- HlessRec => apply IH to HlessRec. search.
+
+Theorem less_total : forall X Y,
+  {nat X} -> {nat Y} -> exists B, {bool B} /\ {less X Y B}.
+IH : induction on 1. intros HnatX HnatY. case HnatX.
+- case HnatY.
+  + search.
+  + search.
+- HnatN => case HnatY.
+  + search.
+  + HnatN1 => apply IH to HnatN HnatN1. search.
+
+Theorem lt_trans : forall X Y Z,
+  {lt X (s Y)} -> {lt Y Z} -> {lt X Z}.
+IH : induction on 1. intros HltXSY HltYZ. case HltXSY.
+- case HltYZ.
+  + search.
+  + search.
+- HltX1SX2 => case HltYZ.
+  + case HltX1SX2.
+  + HltX2Y1 => apply IH to HltX1SX2 HltX2Y1. search.
+
+Theorem lt_nat : forall X Y,
+  {lt X Y} -> {nat X}.
+IH : induction on 1. intros HltXY. case HltXY.
+- search.
+- HltRec => apply IH to HltRec. search.
+
+Theorem lt_x_sx : forall X,
+  {nat X} -> {lt X (s X)}.
+IH : induction on 1. intros HnatX. case HnatX.
+- search.
+- HnatN => apply IH to HnatN. search.
+
+Theorem lt_s : forall X Y,
+  {lt X Y} -> {lt X (s Y)}.
+IH : induction on 1. intros HltXY. case HltXY.
+- search.
+- HltRec => apply IH to HltRec. search.
+
+Theorem sub_lt : forall X Y Z,
+  {nat X} -> {sub X Y Z} -> {lt Z (s X)}.
+IH : induction on 2. intros HnatX Hsub. case Hsub.
+- apply lt_x_sx to HnatX. search.
+- HsubRec => HnatXpred : case HnatX.
+  HltZSXpred : apply IH to HnatXpred HsubRec.
+  apply lt_s to HltZSXpred. search.
+
+Theorem gcd_total_strong : forall A B,
+  {nat A} -> {nat B} ->
+    (forall X Y, {lt X A} -> {lt Y B} -> exists Z, {nat Z} /\ {gcd X Y Z}).
+IH : induction on 1. IHB : induction on 2. intros HnatA HnatB HltXA HltYB.
+  HnatX : apply lt_nat to HltXA. HnatY : apply lt_nat to HltYB.
+
+  % Trivial base cases
+  case HnatA (keep).
+  - case HltXA.
+  - HnatN => case HnatB (keep).
+    + case HltYB.
+    % A = s N, B = s N1
+    + HnatN1 => IHAN : apply IH to HnatN HnatB.
+      IHBN1 : apply IHB to HnatA HnatN1.
+      clear IH IHB HnatA HnatB HnatN HnatN1.
+
+      % X = z
+      case HltXA.
+      * search.
+      % Y = z
+      * !Xpred HltXpredN => case HltYB.
+        ++ search.
+        % X = s X1, Y = s X2
+        ++ !Ypred HltYpredN1 => HnatXpred : case HnatX.
+           HnatYpred : case HnatY.
+           HlessTotal HlessXpredYpred :
+             apply less_total to HnatXpred HnatYpred. case HlessTotal.
+           % X1 < X2
+           -- HsubYpredXpred : apply sub_total_tt to HlessXpredYpred.
+              HltZSYpred : apply sub_lt to HnatYpred HsubYpredXpred.
+              HltZN1 : apply lt_trans to HltZSYpred HltYpredN1.
+              apply IHBN1 to _ HltZN1 with X = s Xpred. search.
+           % X1 >= X2
+           -- HsubXpredYpred : apply sub_total_ff to HlessXpredYpred.
+              HltZSXpred : apply sub_lt to HnatXpred HsubXpredYpred.
+              HltZN : apply lt_trans to HltZSXpred HltXpredN.
+              apply IHAN to HltZN _ with Y = s Ypred. search.
+
+
+Theorem gcd_total : forall X Y,
+   {nat X} -> {nat Y} -> exists Z, {nat Z} /\ {gcd X Y Z}.
+intros HnatX HnatY. HnatSX : assert {nat (s X)}.
+HnatSY : assert {nat (s Y)}.
+HgcdStrong : apply gcd_total_strong to HnatSX HnatSY.
+HltXSX : apply lt_x_sx to HnatX. HltYSY : apply lt_x_sx to HnatY.
+apply HgcdStrong to HltXSX HltYSY. search.

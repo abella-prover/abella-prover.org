@@ -17,8 +17,8 @@
   },
   "nav": [
     { "label": "Home", "url": "/" },
-    { "label": "Examples", "url": "/examples/" },
     { "label": "Install", "url": "/install/" },
+    { "label": "Examples", "url": "/examples/" },
     { "label": "About", "url": "/about/" }
   ]
 }
