@@ -1,0 +1,4 @@
+# The documentation moved to its own host. Deep links still map one to one,
+# because this directory had the same layout as the new site root.
+RewriteEngine On
+RewriteRule ^(.*)$ https://docs.abella-prover.org/$1 [R=301,L]

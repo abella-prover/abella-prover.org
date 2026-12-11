@@ -1,0 +1,5 @@
+[ { "kind": "name", "range": [ 4, 17 ] },
+  { "kind": "decl", "range": [ 20, 63 ] },
+  { "kind": "decl", "range": [ 65, 81 ] },
+  { "kind": "decl", "range": [ 82, 100 ] },
+  { "kind": "decl", "range": [ 101, 119 ] } ]

@@ -1,0 +1,4 @@
+[ { "kind": "name", "range": [ 7, 20 ] },
+  { "kind": "clause", "range": [ 23, 35 ] },
+  { "kind": "clause", "range": [ 36, 79 ] },
+  { "kind": "clause", "range": [ 81, 94 ] } ]
