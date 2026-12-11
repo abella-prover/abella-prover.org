@@ -1,0 +1,6 @@
+# Docs and Web moved to their own hosts. Deep links map one to
+# one, as these paths have the same layout as the new site roots.
+/docs https://docs.abella-prover.org/ 301
+/web https://web.abella-prover.org/ 301
+/docs/* https://docs.abella-prover.org/:splat 301
+/web/* https://web.abella-prover.org/:splat 301
