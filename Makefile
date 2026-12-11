@@ -16,6 +16,7 @@ site:
 		--exclude '.opencode/' \
 		--exclude 'build/' \
 		--exclude 'Makefile' \
+		--exclude 'README.md' \
 		--exclude 'wrangler.toml' \
 		--exclude '.htaccess' \
 		--exclude '.gitignore' \
