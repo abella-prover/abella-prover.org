@@ -1,2 +1,4 @@
 *.thc
 *.out
+build/
+.wrangler/
