@@ -134,3 +134,12 @@ footer {
   border-top: 1px solid #444;
   color: #444;
 }
+
+.obsolete-banner {
+    background-color: khaki;
+    border-bottom: 1px solid maroon;
+    color: maroon;
+    font-family: Arial, Verdana, sans-serif;
+    padding: 0.5em 1em;
+    text-align: center;
+}
