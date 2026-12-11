@@ -10,6 +10,7 @@ site:
 		echo "error: rsync is required to stage the site"; exit 1; }
 	rsync -a --delete \
 		--exclude '.git/' \
+		--exclude '.github/' \
 		--exclude '.wrangler/' \
 		--exclude '.scratch/' \
 		--exclude '.opencode/' \
