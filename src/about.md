@@ -61,7 +61,7 @@ A curated bibliography of published research papers formalized using Abella is m
 
   <li class="pub-item" id="wang13ppdp">
     <span class="pub-title">Reasoning About Higher-Order Relational Specifications</span>
-    <span class="pub-meta">Yuting Wang, Kaustuv Chaudhuri, Andrew Gacek, and Gopalan Nadathur. <em>Proceedings of PPDP 2013</em>.</span>
+    <span class="pub-meta">Yuting Wang, Kaustuv Chaudhuri, Andrew Gacek, and Gopalan Nadathur. <em>Proceedings of the 15th Symposium on Principles and Practice of Declarative Programming (PPDP '13)</em>, ACM, 2013, pp. 157–168.</span>
     <div class="pub-links">
       <a href="https://old.abella-prover.org/pubs_bib.html#wang13ppdp" target="_blank" rel="noopener">BibTeX</a>
       <a href="https://arxiv.org/abs/1302.2584" target="_blank" rel="noopener">arXiv</a>
