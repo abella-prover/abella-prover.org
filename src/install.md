@@ -6,7 +6,8 @@ lead: Current release v2.1.0 (December 11, 2026)
 
 ## Install via OPAM
 
-The recommended way to install Abella is through [OPAM](https://opam.ocaml.org/), the OCaml package manager:
+The recommended way to install Abella is through
+[OPAM](https://opam.ocaml.org/), the OCaml package manager:
 
 ```bash
 opam install abella
@@ -18,23 +19,35 @@ opam install abella
 
 ## Try Without Installing
 
-If you want to try Abella immediately without setting up OCaml locally, open **[Abella Web](https://web.abella-prover.org/)** to write and verify proofs directly in your browser.
+If you want to try Abella immediately without setting up OCaml locally, open
+**[Abella Web](https://web.abella-prover.org/)** to write and verify proofs
+directly in your browser.
 
 ## Development Snapshot
 
-Abella is actively developed on [GitHub](https://github.com/abella-prover/abella). To try the latest development version:
+Abella is actively developed on
+[GitHub](https://github.com/abella-prover/abella). To try the latest development
+version:
 
 - Clone the repository:
   ```bash
   git clone https://github.com/abella-prover/abella.git
   ```
-- Or download a snapshot archive directly as a [tarball](https://github.com/abella-prover/abella/archive/master.tar.gz) or [zip](https://github.com/abella-prover/abella/archive/master.zip).
+- Or download a snapshot archive directly as a
+  [tarball](https://github.com/abella-prover/abella/archive/master.tar.gz) or
+  [zip](https://github.com/abella-prover/abella/archive/master.zip).
 
 ## Release Notes
 
-- **Changelog**: Significant changes between versions are recorded in the [changelog](https://old.abella-prover.org/changelog.html) and on [GitHub Releases](https://github.com/abella-prover/abella/releases).
-- **Prior releases**: Older tarballs and archives remain accessible on the [prior releases page](https://old.abella-prover.org/oldversions.html) (not actively supported).
+- **Changelog**: Significant changes between versions are recorded in the
+  [changelog](https://raw.githubusercontent.com/abella-prover/abella/refs/heads/master/CHANGES.md)
+  and on [GitHub Releases](https://github.com/abella-prover/abella/releases).
+- **Prior releases**: Older tarballs and archives remain accessible on the
+  [prior releases page](https://old.abella-prover.org/oldversions.html) (not
+  actively supported).
 
 ## Next Steps
 
-Once installed, head to [docs.abella-prover.org](https://docs.abella-prover.org/) for tutorials, editor integration, and the full language reference.
+Once installed, head to
+[docs.abella-prover.org](https://docs.abella-prover.org/) for tutorials, editor
+integration, and the full language reference.
