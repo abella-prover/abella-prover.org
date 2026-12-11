@@ -1,0 +1,16 @@
+---
+layout: base.njk
+---
+<article class="container page-article">
+  {% if title %}
+  <header class="page-header">
+    <h1>{{ title }}</h1>
+    {% if lead %}
+    <p class="page-lead">{{ lead }}</p>
+    {% endif %}
+  </header>
+  {% endif %}
+  <div class="content-body">
+    {{ content | safe }}
+  </div>
+</article>

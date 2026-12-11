@@ -1,0 +1,13 @@
+name = "abella-prover"
+compatibility_date = "2026-12-11"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "abella-prover.org"
+custom_domain = true
+
+[assets]
+directory = "./_site"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"

@@ -1,0 +1,30 @@
+---
+layout: base.njk
+---
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-logo-wrap">
+      <img class="hero-logo" src="/images/logo.png" alt="Abella" width="329" height="150" />
+    </div>
+    <p class="hero-tagline">{{ site.tagline }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ site.links.web }}" target="_blank" rel="noopener">
+        Try Abella Web ↗
+      </a>
+      <a class="btn btn-secondary" href="{{ site.links.docs }}" target="_blank" rel="noopener">
+        Read Documentation ↗
+      </a>
+      <a class="btn btn-ghost" href="/install/">
+        Install v{{ site.version }}
+      </a>
+    </div>
+    <div class="hero-install">
+      <code class="install-cmd" id="hero-opam-cmd">opam install abella</code>
+      <button type="button" class="copy-btn" data-copy="opam install abella" aria-label="Copy opam install command">Copy</button>
+    </div>
+  </div>
+</section>
+
+<div class="container content-body home-content">
+  {{ content | safe }}
+</div>
