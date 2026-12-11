@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "eleventy --serve",
     "build": "eleventy",
+    "redirects:legacy": "node scripts/generate-legacy-redirects.mjs",
     "preview": "eleventy && npx wrangler dev",
     "deploy": "eleventy && npx wrangler deploy",
     "deploy:dry-run": "eleventy && npx wrangler deploy --dry-run"

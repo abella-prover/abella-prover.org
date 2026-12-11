@@ -1,6 +1,120 @@
 # Docs and Web moved to their own hosts. Deep links map one to
 # one, as these paths have the same layout as the new site roots.
+# The splat versions of these two rules are at the end of the
+# file: static redirects must precede dynamic (splat) ones.
 /docs https://docs.abella-prover.org/ 301
 /web https://web.abella-prover.org/ 301
+
+# Legacy pages that exist only on the old branch, which deploys to
+# old.abella-prover.org. Paths served by this site are excluded, so
+# this site supersedes the archive wherever the two overlap; that
+# matters because Cloudflare applies _redirects before static
+# assets, so a stale line here would shadow a live page. These are
+# 302, not 301, so a legacy URL can later move back to this site
+# without clients having cached the redirect permanently.
+# Directories that exist only on the old branch redirect by prefix
+# splat, preserving the rest of the path; root-level files and the
+# css/ and images/ files shared with this site are listed
+# individually, since a splat there would shadow this site's own
+# assets. For the individual HTML files every spelling resolved
+# by auto-trailing-slash on the old site redirects to its
+# canonical URL there.
+# Regenerate after adding pages here or files on `old`:
+#   npm run redirects:legacy
+# --- generated legacy redirects below; do not edit ---
+/abella-uses https://old.abella-prover.org/abella-uses 302
+/abella-uses.html https://old.abella-prover.org/abella-uses 302
+/abella-uses/ https://old.abella-prover.org/abella-uses 302
+/abella-uses/index https://old.abella-prover.org/abella-uses 302
+/abella-uses/index.html https://old.abella-prover.org/abella-uses 302
+/abella-uses_bib https://old.abella-prover.org/abella-uses_bib 302
+/abella-uses_bib.html https://old.abella-prover.org/abella-uses_bib 302
+/abella-uses_bib/ https://old.abella-prover.org/abella-uses_bib 302
+/abella-uses_bib/index https://old.abella-prover.org/abella-uses_bib 302
+/abella-uses_bib/index.html https://old.abella-prover.org/abella-uses_bib 302
+/advanced-walkthrough https://old.abella-prover.org/advanced-walkthrough 302
+/advanced-walkthrough.html https://old.abella-prover.org/advanced-walkthrough 302
+/advanced-walkthrough/ https://old.abella-prover.org/advanced-walkthrough 302
+/advanced-walkthrough/index https://old.abella-prover.org/advanced-walkthrough 302
+/advanced-walkthrough/index.html https://old.abella-prover.org/advanced-walkthrough 302
+/changelog https://old.abella-prover.org/changelog 302
+/changelog.html https://old.abella-prover.org/changelog 302
+/changelog/ https://old.abella-prover.org/changelog 302
+/changelog/index https://old.abella-prover.org/changelog 302
+/changelog/index.html https://old.abella-prover.org/changelog 302
+/closure-conv https://old.abella-prover.org/closure-conv/ 302
+/closure-conv/ https://old.abella-prover.org/closure-conv/ 302
+/closure-conv.html https://old.abella-prover.org/closure-conv/ 302
+/css/style-src.css https://old.abella-prover.org/css/style-src.css 302
+/favicon.gif https://old.abella-prover.org/favicon.gif 302
+/fc https://old.abella-prover.org/fc/ 302
+/fc/ https://old.abella-prover.org/fc/ 302
+/fc.html https://old.abella-prover.org/fc/ 302
+/images/eval-rules.png https://old.abella-prover.org/images/eval-rules.png 302
+/images/ltrans.png https://old.abella-prover.org/images/ltrans.png 302
+/images/of-rules.png https://old.abella-prover.org/images/of-rules.png 302
+/independence https://old.abella-prover.org/independence/ 302
+/independence/ https://old.abella-prover.org/independence/ 302
+/independence.html https://old.abella-prover.org/independence/ 302
+/jquery.js https://old.abella-prover.org/jquery.js 302
+/lf https://old.abella-prover.org/lf/ 302
+/lf/ https://old.abella-prover.org/lf/ 302
+/lf.html https://old.abella-prover.org/lf/ 302
+/ll-meta https://old.abella-prover.org/ll-meta/ 302
+/ll-meta/ https://old.abella-prover.org/ll-meta/ 302
+/ll-meta.html https://old.abella-prover.org/ll-meta/ 302
+/oldversions https://old.abella-prover.org/oldversions 302
+/oldversions.html https://old.abella-prover.org/oldversions 302
+/oldversions/ https://old.abella-prover.org/oldversions 302
+/oldversions/index https://old.abella-prover.org/oldversions 302
+/oldversions/index.html https://old.abella-prover.org/oldversions 302
+/pubs_bib https://old.abella-prover.org/pubs_bib 302
+/pubs_bib.html https://old.abella-prover.org/pubs_bib 302
+/pubs_bib/ https://old.abella-prover.org/pubs_bib 302
+/pubs_bib/index https://old.abella-prover.org/pubs_bib 302
+/pubs_bib/index.html https://old.abella-prover.org/pubs_bib 302
+/reference-guide https://old.abella-prover.org/reference-guide 302
+/reference-guide.html https://old.abella-prover.org/reference-guide 302
+/reference-guide/ https://old.abella-prover.org/reference-guide 302
+/reference-guide/index https://old.abella-prover.org/reference-guide 302
+/reference-guide/index.html https://old.abella-prover.org/reference-guide 302
+/schm-poly https://old.abella-prover.org/schm-poly/ 302
+/schm-poly/ https://old.abella-prover.org/schm-poly/ 302
+/schm-poly.html https://old.abella-prover.org/schm-poly/ 302
+/style.css https://old.abella-prover.org/style.css 302
+/updating_scripts https://old.abella-prover.org/updating_scripts 302
+/updating_scripts.html https://old.abella-prover.org/updating_scripts 302
+/updating_scripts/ https://old.abella-prover.org/updating_scripts 302
+/updating_scripts/index https://old.abella-prover.org/updating_scripts 302
+/updating_scripts/index.html https://old.abella-prover.org/updating_scripts 302
+/upto https://old.abella-prover.org/upto/ 302
+/upto/ https://old.abella-prover.org/upto/ 302
+/upto.html https://old.abella-prover.org/upto/ 302
+/walkthrough https://old.abella-prover.org/walkthrough 302
+/walkthrough.html https://old.abella-prover.org/walkthrough 302
+/walkthrough/ https://old.abella-prover.org/walkthrough 302
+/walkthrough/index https://old.abella-prover.org/walkthrough 302
+/walkthrough/index.html https://old.abella-prover.org/walkthrough 302
+# Directory splats: preserve the rest of the path on the old
+# host. They must follow every static redirect above (see
+# the note at the end of the file).
+/closure-conv/* https://old.abella-prover.org/closure-conv/:splat 302
+/distributions/* https://old.abella-prover.org/distributions/:splat 302
+/fc/* https://old.abella-prover.org/fc/:splat 302
+/independence/* https://old.abella-prover.org/independence/:splat 302
+/lf/* https://old.abella-prover.org/lf/:splat 302
+/ll-meta/* https://old.abella-prover.org/ll-meta/:splat 302
+/papers/* https://old.abella-prover.org/papers/:splat 302
+/proof-general-mode/* https://old.abella-prover.org/proof-general-mode/:splat 302
+/rpo/* https://old.abella-prover.org/rpo/:splat 302
+/schm-poly/* https://old.abella-prover.org/schm-poly/:splat 302
+/screencasts/* https://old.abella-prover.org/screencasts/:splat 302
+/slides/* https://old.abella-prover.org/slides/:splat 302
+/upto/* https://old.abella-prover.org/upto/:splat 302
+
+# --- generated legacy redirects above; hand-written rules below ---
+# Splat redirects must come after every static redirect above:
+# Cloudflare counts rules after the first splat against the
+# 100-rule dynamic limit and skips the rest of the file.
 /docs/* https://docs.abella-prover.org/:splat 301
 /web/* https://web.abella-prover.org/:splat 301
