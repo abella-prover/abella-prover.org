@@ -3,6 +3,8 @@ layout: page.njk
 title: Some π-calculus meta-theory
 ---
 
+[← back to examples](/examples/)
+
 The π-calculus provides an appealing example of using Abella in
 meta-theory reasoning. The following paper describe in detail how
 the π-calculus and some of its meta-theory can be encoded in a

@@ -53,6 +53,7 @@ lead: Formalizations included in the Abella distribution
 - Normalization for simply-typed terms
   - [Strong normalization](lambda-calculus/normalization/stlc-strong-norm.html)
   - [Weak normalization](lambda-calculus/normalization/stlc-weak-norm.html)
+- [Preservation of strong normalization for a variant of the λσ-calculus](lambda-calculus/exsub-sn/) (Contributed by Anders Schack-Nielsen)
 - [Church-Rosser](lambda-calculus/cr.html)
 - [Standardization](lambda-calculus/sred.html)
 - [Evaluation and typing](lambda-calculus/eval.html)
