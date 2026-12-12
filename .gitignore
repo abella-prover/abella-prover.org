@@ -1,6 +1,6 @@
 node_modules/
 _site/
-.wrangler/
+.cloudflare/
 .DS_Store
 
 # special cases

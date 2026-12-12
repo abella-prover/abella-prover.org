@@ -53,7 +53,7 @@ builds the site, inventories `_site/` against the files the
 rewrites the section between the sentinel comments in
 `src/_redirects`, preserving the hand-written rules around it.
 
-To preview or deploy with Wrangler (requires an authenticated `wrangler login`):
+To preview or deploy with cf (requires an authenticated `cf auth login` for real deploys; `--dry-run` needs no credentials):
 
 ```bash
 npm run preview
@@ -61,9 +61,11 @@ npm run deploy:dry-run
 npm run deploy
 ```
 
+Worker settings (name, custom domain, asset routing) live in [`cloudflare.config.ts`](cloudflare.config.ts). The built directory `_site/` is passed to `cf deploy` as a positional argument; `cf` does not read an assets directory from the config file.
+
 ## Deployment
 
-Pushes to `main` trigger [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds `_site/` with Eleventy and deploys the `abella-prover` Worker to `abella-prover.org` using `cloudflare/wrangler-action@v4`.
+Pushes to `main` trigger [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds `_site/` with Eleventy, validates with `cf deploy ./_site --dry-run`, and deploys the `abella-prover` Worker to `abella-prover.org` with `cf deploy ./_site`. Pull requests run the build and dry-run validation only.
 
 Required GitHub repository secrets:
 
