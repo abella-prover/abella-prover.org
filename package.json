@@ -1,0 +1,10 @@
+{
+  "name": "abella-old",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Archived Abella site served at old.abella-prover.org",
+  "type": "module",
+  "devDependencies": {
+    "cf": "^1.1.0"
+  }
+}

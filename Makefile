@@ -1,4 +1,4 @@
-DEPLOY ?= npx wrangler deploy
+DEPLOY ?= npx cf deploy ./build
 PORT ?= 8787
 
 .PHONY: all site serve publish publish-dry-run clean
@@ -11,13 +11,16 @@ site:
 	rsync -a --delete \
 		--exclude '.git/' \
 		--exclude '.github/' \
-		--exclude '.wrangler/' \
+		--exclude '.cloudflare/' \
 		--exclude '.scratch/' \
 		--exclude '.opencode/' \
 		--exclude 'build/' \
+		--exclude 'node_modules/' \
 		--exclude 'Makefile' \
 		--exclude 'README.md' \
-		--exclude 'wrangler.toml' \
+		--exclude 'cloudflare.config.ts' \
+		--exclude 'package.json' \
+		--exclude 'package-lock.json' \
 		--exclude '.htaccess' \
 		--exclude '.gitignore' \
 		--exclude '.gitattributes' \
@@ -26,13 +29,13 @@ site:
 		./ build/
 
 serve: site
-	npx wrangler dev --port $(PORT)
+	python3 -m http.server $(PORT) --directory build
 
 publish: site
 	$(DEPLOY)
 
 publish-dry-run:
-	$(MAKE) publish DEPLOY='npx wrangler deploy --dry-run'
+	$(MAKE) publish DEPLOY='npx cf deploy ./build --dry-run'
 
 clean:
-	rm -rf build .wrangler
+	rm -rf build .cloudflare

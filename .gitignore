@@ -1,4 +1,5 @@
 *.thc
 *.out
 build/
-.wrangler/
+.cloudflare/
+node_modules/
